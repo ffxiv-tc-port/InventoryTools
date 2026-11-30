@@ -105,7 +105,6 @@ public class VendorLookupService
 
     private readonly ItemVendorLocationIpc _itemVendorLocationIpc;
     private readonly LifestreamIpc _lifestreamIpc;
-    private readonly ExcelSheet<ENpcResident> _eNpcResidents;
     private readonly ExcelSheet<TerritoryType> _territoryTypes;
     private readonly IClientState _clientState;
     private readonly ILogger<VendorLookupService> _logger;
@@ -119,14 +118,12 @@ public class VendorLookupService
         ILogger<VendorLookupService> logger,
         ItemVendorLocationIpc itemVendorLocationIpc,
         LifestreamIpc lifestreamIpc,
-        ExcelSheet<ENpcResident> eNpcResidents,
         ExcelSheet<TerritoryType> territoryTypes,
         IClientState clientState)
     {
         _logger = logger;
         _itemVendorLocationIpc = itemVendorLocationIpc;
         _lifestreamIpc = lifestreamIpc;
-        _eNpcResidents = eNpcResidents;
         _territoryTypes = territoryTypes;
         _clientState = clientState;
     }
@@ -154,20 +151,13 @@ public class VendorLookupService
                 return (VendorLookupState.Unknown, null);
             }
 
-            // 先問給世界座標的新端點；對方是舊版才退回舊端點＋自己反解。
-            if (_itemVendorLocationIpc.TryGetItemVendorsWorld(itemId, out var worldVendors))
-            {
-                hints = this.BuildHintsFromWorld(worldVendors);
-            }
-            else if (_itemVendorLocationIpc.TryGetItemVendorsByMapCoords(itemId, out var mapVendors))
-            {
-                hints = this.BuildHintsFromMapCoords(mapVendors);
-            }
-            else
+            if (!_itemVendorLocationIpc.TryGetItemVendorsWorld(itemId, out var worldVendors))
             {
                 _retryUnknownAfter = DateTime.UtcNow + UnknownRetryInterval;
                 return (VendorLookupState.Unknown, null);
             }
+
+            hints = this.BuildHintsFromWorld(worldVendors);
 
             _cache[itemId] = hints;
         }
@@ -207,7 +197,7 @@ public class VendorLookupService
             $"製作清單「前往」：{itemName} → {(string.IsNullOrEmpty(hint.NpcName) ? "?" : hint.NpcName)}");
     }
 
-    /// <summary>新端點（世界座標）的結果 → <see cref="VendorHint"/>。</summary>
+    /// <summary>IVL 回的商人（世界座標）→ <see cref="VendorHint"/>。</summary>
     private List<VendorHint> BuildHintsFromWorld(List<VendorLocationInfo> vendors)
     {
         var hints = new List<VendorHint>();
@@ -241,55 +231,6 @@ public class VendorLookupService
         }
 
         return this.LogAndReturn(hints, "world");
-    }
-
-    /// <summary>
-    /// 舊端點（地圖座標）的結果 → <see cref="VendorHint"/>，座標自己反解成世界座標。
-    /// </summary>
-    private List<VendorHint> BuildHintsFromMapCoords(HashSet<(uint npcId, uint territory, (float x, float y))> vendors)
-    {
-        var hints = new List<VendorHint>();
-        foreach (var vendor in vendors.OrderBy(c => c.npcId))
-        {
-            if (hints.Count >= MaxHintsPerItem)
-            {
-                break;
-            }
-
-            // territory 0 ＝ 對方明講「這個商人沒有位置」。我們已經用 filterNoLocation=true
-            // 要求過了，這裡是第二道，因為那個旗標的語意是對方定義的，不是我們能保證的。
-            if (vendor.territory == 0)
-            {
-                continue;
-            }
-
-            var territoryRow = _territoryTypes.GetRowOrDefault(vendor.territory);
-            if (territoryRow == null)
-            {
-                continue;
-            }
-
-            var map = territoryRow.Value.Map.ValueNullable;
-            if (map == null)
-            {
-                continue;
-            }
-
-            hints.Add(new VendorHint
-            {
-                NpcId = vendor.npcId,
-                NpcName = _eNpcResidents.GetRowOrDefault(vendor.npcId)?.Singular.ExtractText() ?? string.Empty,
-                TerritoryTypeId = vendor.territory,
-                PlaceName = this.GetPlaceName(vendor.territory),
-                MapX = vendor.Item3.x,
-                MapY = vendor.Item3.y,
-                MapCoordinatesKnown = true,
-                WorldX = MapToWorld(vendor.Item3.x, map.Value.SizeFactor, map.Value.OffsetX),
-                WorldZ = MapToWorld(vendor.Item3.y, map.Value.SizeFactor, map.Value.OffsetY),
-            });
-        }
-
-        return this.LogAndReturn(hints, "legacy-map-coords");
     }
 
     private List<VendorHint> LogAndReturn(List<VendorHint> hints, string source)
@@ -337,40 +278,5 @@ public class VendorLookupService
         }
 
         return builder.ToString();
-    }
-
-    /// <summary>
-    /// 地圖座標 → 世界座標（<b>ItemVendorLocation 舊端點那條公式的反函數</b>）。
-    /// </summary>
-    /// <remarks>
-    /// 📌 只有走舊端點（<c>GetItemVendors</c>）時才會用到；新端點直接給世界座標。
-    /// <para>
-    /// 🔴 <b>刻意反解 IVL 自己用的那條，不是 Dalamud <c>MapUtil</c> 那條。</b>
-    /// IVL 的 <c>NpcLocation.ToMapCoordinate</c> 化簡之後是
-    /// <c>map = 41 * (world + offset) / 2048 + 2050 / scale + 1</c>，
-    /// 所以反過來是 <c>world = (map - 1 - 2050 / scale) * 2048 / 41 - offset</c>。
-    /// </para>
-    /// <para>
-    /// ⚠️ Dalamud 的 <c>MapUtil.ConvertWorldCoordXZToMapCoord</c> 寫的是
-    /// <c>0.02 * offset + 2048 / scale + 0.02 * world + 1</c>——<b>同一條式子的近似版</b>
-    /// （0.02 vs 41/2048、2048 vs 2050）。拿它去反解 IVL 給的值，在大地圖上會偏掉約
-    /// <b>2.45 個世界單位</b>（反解本式的誤差是 0.00012；量法在 <c>tools/exd/mapcoord_roundtrip.py</c>）。
-    /// 失敗形式是「導航目標靜靜地落在偏掉的位置」，零錯誤訊息。
-    /// </para>
-    /// <para>
-    /// 📌 <c>offset</c> 用的是 Lumina <c>Map.OffsetX</c>／<c>OffsetY</c> 的<b>原值不加負號</b>——
-    /// IVL 傳進它自己的換算時就是原值。（<c>AgentMap.SelectedOffsetX</c> 是相反符號的那一套，
-    /// 這裡沒有用到。）
-    /// </para>
-    /// <para>
-    /// 📌 IVL 算 <c>MapX</c>／<c>MapY</c> 時<b>一律用 TerritoryType 預設地圖</b>的 scale/offset
-    /// （即使那個 NPC 的 <c>MapId</c> 指向子地圖），所以這裡也用 <c>TerritoryType.Map</c>，兩邊一致。
-    /// </para>
-    /// </remarks>
-    private static float MapToWorld(float mapCoordinate, ushort sizeFactor, short offset)
-    {
-        // scale 進到公式裡是分母，0 會算出無限大。100 是遊戲的預設縮放。
-        float scale = sizeFactor == 0 ? 100f : sizeFactor;
-        return ((mapCoordinate - 1f - (2050f / scale)) * (2048f / 41f)) - offset;
     }
 }
