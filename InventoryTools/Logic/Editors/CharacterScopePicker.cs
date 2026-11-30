@@ -248,12 +248,13 @@ public class CharacterScopeCalculator
         return searchScope.Invert ? !secondLevelMatch : secondLevelMatch;
     }
 
-    public uint Count(IEnumerable<CharacterSearchScope> searchScopes, uint itemId, FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags itemFlags = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)
+    // 回 long：跨角色總數會超過 uint／int 上限（例：Gil）。
+    public long Count(IEnumerable<CharacterSearchScope> searchScopes, uint itemId, FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags itemFlags = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)
     {
-        return (uint)searchScopes.Sum(c => Count(c, itemId, itemFlags));
+        return searchScopes.Sum(c => Count(c, itemId, itemFlags));
     }
 
-    public uint Count(CharacterSearchScope searchScope, uint itemId, FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags itemFlags = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)
+    public long Count(CharacterSearchScope searchScope, uint itemId, FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags itemFlags = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)
     {
         var characterIds = new HashSet<Character>();
 
@@ -333,7 +334,7 @@ public class CharacterScopeCalculator
             }
         }
 
-        return (uint)characterIds.Select(c => _inventoryMonitor.CharacterItemCounts.GetValueOrDefault((itemId, itemFlags, c.CharacterId), 0)).Sum(c => c);
+        return characterIds.Select(c => (long)_inventoryMonitor.CharacterItemCounts.GetValueOrDefault((itemId, itemFlags, c.CharacterId), 0)).Sum();
     }
 }
 

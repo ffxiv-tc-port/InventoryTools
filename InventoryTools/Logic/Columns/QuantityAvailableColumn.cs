@@ -1,6 +1,7 @@
 using System.Linq;
 using CriticalCommonLib.Services;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using InventoryTools.Extensions;
 using InventoryTools.Logic.Columns.Abstract;
 using InventoryTools.Logic.Columns.ColumnSettings;
 using InventoryTools.Services;
@@ -8,7 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace InventoryTools.Logic.Columns
 {
-    public class QuantityAvailableColumn : IntegerColumn
+    public class QuantityAvailableColumn : LongColumn
     {
         private readonly IInventoryMonitor _inventoryMonitor;
         private readonly QualitySelectorSetting _qualitySelectorSetting;
@@ -22,28 +23,23 @@ namespace InventoryTools.Logic.Columns
         }
         public override ColumnCategory ColumnCategory => ColumnCategory.Inventory;
 
-        public override int? CurrentValue(ColumnConfiguration columnConfiguration, SearchResult searchResult)
+        public override long? CurrentValue(ColumnConfiguration columnConfiguration, SearchResult searchResult)
         {
             var qualitySetting = _qualitySelectorSetting.CurrentValue(columnConfiguration)?.Select(c => c.Item1).ToList() ?? null;
 
-            var qty = 0;
-            if ((qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.None)) && _inventoryMonitor.ItemCounts.ContainsKey((searchResult.Item.RowId,
-                    FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)))
+            // 以 long 加總：跨角色總數會超過 int 上限（例：Gil）。
+            long qty = 0;
+            if (qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.None))
             {
-                qty += _inventoryMonitor.ItemCounts[(searchResult.Item.RowId,
-                    FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)];
+                qty += _inventoryMonitor.GetTotalItemCount(searchResult.Item.RowId, InventoryItem.ItemFlags.None);
             }
-            if ((qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.HighQuality)) && _inventoryMonitor.ItemCounts.ContainsKey((searchResult.Item.RowId,
-                    FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.HighQuality)))
+            if (qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.HighQuality))
             {
-                qty += _inventoryMonitor.ItemCounts[(searchResult.Item.RowId,
-                    FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.HighQuality)];
+                qty += _inventoryMonitor.GetTotalItemCount(searchResult.Item.RowId, InventoryItem.ItemFlags.HighQuality);
             }
-            if ((qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.Collectable)) && _inventoryMonitor.ItemCounts.ContainsKey((searchResult.Item.RowId,
-                    FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.Collectable)))
+            if (qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.Collectable))
             {
-                qty += _inventoryMonitor.ItemCounts[(searchResult.Item.RowId,
-                    FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.Collectable)];
+                qty += _inventoryMonitor.GetTotalItemCount(searchResult.Item.RowId, InventoryItem.ItemFlags.Collectable);
             }
             return qty;
         }
