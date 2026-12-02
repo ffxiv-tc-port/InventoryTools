@@ -115,6 +115,8 @@ namespace InventoryTools.Ui
             _configPages.Add(_configPageFactory.Invoke(typeof(CraftFiltersPage)));
             _configPages.Add(_configPageFactory.Invoke(typeof(ImportExportPage)));
             _configPages.Add(_configPageFactory.Invoke(typeof(CharacterRetainerPage)));
+            _searchPage = (SettingsSearchPage)_configPageFactory.Invoke(typeof(SettingsSearchPage));
+            _searchPage.SetSources(_configPages.OfType<SettingPage>());
 
             _addFilterMenu = new PopupMenu("addFilter", PopupMenu.PopupMenuButtons.LeftRight,
                 new List<PopupMenu.IPopupMenuItem>()
@@ -385,13 +387,25 @@ namespace InventoryTools.Ui
         private int ConfigSelectedConfigurationPage
         {
             get => _configuration.SelectedConfigurationPage;
-            set => _configuration.SelectedConfigurationPage = value;
+            set
+            {
+                _searchSelected = false;
+                _configuration.SelectedConfigurationPage = value;
+            }
         }
+
+        // The search page is outside the saved page index on purpose: putting it into _configPages would shift
+        // every saved SelectedConfigurationPage by one. Selecting any other page goes through the setter above.
+        private SettingsSearchPage _searchPage = null!;
+        private bool _searchSelected;
+
+        private bool IsSelectedPage(int index) => !_searchSelected && ConfigSelectedConfigurationPage == index;
 
         public void SetActiveFilter(FilterConfiguration configuration)
         {
             if (_filterPages.ContainsKey(configuration.Key))
             {
+                _searchSelected = false;
                 _nextFilter = configuration;
             }
         }
@@ -526,6 +540,12 @@ namespace InventoryTools.Ui
 
         private void DrawMainWindow()
         {
+            if (_searchSelected)
+            {
+                MediatorService.Publish(_searchPage.Draw());
+                return;
+            }
+
             IConfigPage? currentConfigPage = null;
 
             {
@@ -595,6 +615,14 @@ namespace InventoryTools.Ui
             {
                 if (menuChild.Success)
                 {
+                    var searchFlags = _searchSelected ? ImGuiTreeNodeFlags.Leaf | ImGuiTreeNodeFlags.Selected : ImGuiTreeNodeFlags.Leaf;
+                    using (ImRaii.TreeNode(_searchPage.Name, searchFlags))
+                    {
+                        if (ImGui.IsItemClicked() && !ImGui.IsItemToggledOpen())
+                        {
+                            _searchSelected = true;
+                        }
+                    }
 
                     var count = 0;
                     for (var index = 0; index < _configPages.Count; index++)
@@ -607,7 +635,7 @@ namespace InventoryTools.Ui
                         else
                         {
                             var hasChildren = configPage.ChildPages != null;
-                            var isSelected = ConfigSelectedConfigurationPage == count;
+                            var isSelected = IsSelectedPage(count);
                             using (var node = ImRaii.TreeNode(configPage.Name, hasChildren ?  ImGuiTreeNodeFlags.None : isSelected ? ImGuiTreeNodeFlags.Leaf | ImGuiTreeNodeFlags.Selected : ImGuiTreeNodeFlags.Leaf))
                             {
                                 if (node)
@@ -616,7 +644,7 @@ namespace InventoryTools.Ui
                                     {
                                         foreach (var childPage in configPage.ChildPages)
                                         {
-                                            isSelected = ConfigSelectedConfigurationPage == count;
+                                            isSelected = IsSelectedPage(count);
 
                                             using (var subNode = ImRaii.TreeNode(childPage.Name,
                                                        isSelected
@@ -671,7 +699,7 @@ namespace InventoryTools.Ui
                     {
                         filterIndex++;
                         using (var subNode = ImRaii.TreeNode(item.Value.Name,
-                                   ConfigSelectedConfigurationPage == filterIndex
+                                   IsSelectedPage(filterIndex)
                                        ? ImGuiTreeNodeFlags.Selected |
                                          ImGuiTreeNodeFlags.Leaf
                                        : ImGuiTreeNodeFlags.Leaf))

@@ -13,6 +13,7 @@ namespace InventoryTools;
 public static class Localization
 {
     private static readonly Dictionary<string, string> Translations = new();
+    private static readonly Dictionary<string, string> Originals = new();
 
     public static int EntryCount => Translations.Count;
 
@@ -21,6 +22,7 @@ public static class Localization
     public static void Init(string? directory)
     {
         Translations.Clear();
+        Originals.Clear();
         LoadError = null;
         if (directory == null)
         {
@@ -48,6 +50,10 @@ public static class Localization
                 var key = line[..idx].Replace("\\n", "\n");
                 var value = line[(idx + 2)..].TrimEnd('\r').Replace("\\n", "\n");
                 Translations[key] = value;
+                if (!Originals.ContainsKey(value))
+                {
+                    Originals[value] = key;
+                }
             }
         }
         catch (Exception ex)
@@ -72,4 +78,10 @@ public static class Localization
         }
         return result;
     }
+
+    /// <summary>
+    /// The English key a translated string came from, or null when <paramref name="translated"/> is not a known translation.
+    /// Several keys can share one translation; the first one in the ini wins, which is enough for search.
+    /// </summary>
+    public static string? Original(string translated) => Originals.TryGetValue(translated, out var o) ? o : null;
 }

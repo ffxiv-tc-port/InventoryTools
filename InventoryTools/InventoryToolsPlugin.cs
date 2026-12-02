@@ -323,6 +323,7 @@ namespace InventoryTools
             builder.RegisterTransientSelfAndInterfaces<StringColumnFilter>();
             builder.RegisterTransientSelfAndInterfaces<ChoiceColumnFilter>();
             builder.RegisterTransientSelfAndInterfaces<SettingPage>();
+            builder.RegisterTransientSelfAndInterfaces<SettingsSearchPage>();
             builder.RegisterTransientSelfAndInterfaces<FilterPage>();
             builder.RegisterTransientSelfAndInterfaces<FilterState>();
             builder.RegisterTransientSelfAndInterfaces<Character>();
