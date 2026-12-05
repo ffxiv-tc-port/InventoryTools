@@ -1781,7 +1781,7 @@ namespace InventoryTools.Ui
                 _configuration.MarkNotificationSeen(NotificationPopup.CraftNotice);
             }
 
-            ImGuiUtil.HelpPopup("notification", new Vector2(750,340) * ImGui.GetIO().FontGlobalScale, () =>
+            ImGuiUtil.HelpPopup("notification", UiScale.Px(750, 340), () =>
             {
                 ImGui.TextUnformatted("Craft System Notice".Loc());
                 ImGui.Separator();
@@ -1936,7 +1936,7 @@ namespace InventoryTools.Ui
             var isWindowFocused = ImGui.IsWindowFocused();
             var filterConfigurations = Filters;
             using (var child = ImRaii.Child("Main".Loc(),
-                       new Vector2(_addItemBarOpen ? -250 : -1, -1) * ImGui.GetIO().FontGlobalScale, false,
+                       new Vector2(_addItemBarOpen ? -UiScale.Px(250) : -1, -1), false,
                        ImGuiWindowFlags.HorizontalScrollbar))
             {
                 if (child.Success)
@@ -2037,7 +2037,7 @@ namespace InventoryTools.Ui
                                     }
 
                                     ImGui.SameLine();
-                                    if(_clearIcon.Draw(ImGuiService.GetIconTexture(66308).Handle, "clearSearch", new Vector2(18,18) * ImGui.GetIO().FontGlobalScale))
+                                    if(_clearIcon.Draw(ImGuiService.GetIconTexture(66308).Handle, "clearSearch", UiScale.Px(18, 18)))
                                     {
                                         SearchString = "";
                                     }
@@ -2180,7 +2180,7 @@ namespace InventoryTools.Ui
             if (item.ChildCrafts.Count > 0)
             {
                 var posX = ImGui.GetCursorPosX();
-                if (ImGuiService.DrawIconButton(_font, isOpen? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronRight, ref posX, minWidth: 20 * ImGui.GetIO().FontGlobalScale))
+                if (ImGuiService.DrawIconButton(_font, isOpen? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronRight, ref posX, minWidth: UiScale.Px(20)))
                 {
                     _nodeStates[itemId] = !isOpen;
                     isOpen = !isOpen;
@@ -2287,11 +2287,11 @@ namespace InventoryTools.Ui
         private void DrawSidebar()
         {
             var filterConfigurations = Filters;
-            using (var sideMenuChild = ImRaii.Child("SideMenu", new Vector2(180, -1) * ImGui.GetIO().FontGlobalScale, true))
+            using (var sideMenuChild = ImRaii.Child("SideMenu", new Vector2(UiScale.Px(180), -1), true))
             {
                 if (sideMenuChild.Success)
                 {
-                    using (var craftListChild = ImRaii.Child("CraftList", new Vector2(0, -28) * ImGui.GetIO().FontGlobalScale, false))
+                    using (var craftListChild = ImRaii.Child("CraftList", new Vector2(0, -UiScale.Px(28)), false))
                     {
                         if (craftListChild.Success)
                         {
@@ -2349,7 +2349,7 @@ namespace InventoryTools.Ui
                         if (commandBarChild.Success)
                         {
                             float height = ImGui.GetWindowSize().Y;
-                            ImGui.SetCursorPosY(height - 24 * ImGui.GetIO().FontGlobalScale);
+                            ImGui.SetCursorPosY(height - UiScale.Px(24));
                             if (_addIcon.Draw(ImGuiService.GetIconTexture(66315).Handle, "cb_acf"))
                             {
                                 _pluginLogic.AddNewCraftFilter();
@@ -2370,12 +2370,12 @@ namespace InventoryTools.Ui
         {
             var itemTable = _tableService.GetListTable(filterConfiguration);
             var craftTable = _tableService.GetCraftTable(filterConfiguration);
-            using (var topBarChild = ImRaii.Child("TopBar", new Vector2(0, 40) * ImGui.GetIO().FontGlobalScale, true, ImGuiWindowFlags.NoScrollbar))
+            using (var topBarChild = ImRaii.Child("TopBar", new Vector2(0, UiScale.Px(40)), true, ImGuiWindowFlags.NoScrollbar))
             {
                 if (topBarChild.Success)
                 {
                     var highlightItems = itemTable.HighlightItems;
-                    ImGuiService.CenterElement(22 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(22));
                     ImGui.Checkbox("Highlight?".Loc() + "###" + itemTable.Key + "VisibilityCheckbox", ref highlightItems);
                     if (highlightItems != itemTable.HighlightItems)
                     {
@@ -2395,7 +2395,7 @@ namespace InventoryTools.Ui
                     ImGuiUtil.HoverTooltip("Clear the current search.".Loc());
 
                     ImGui.SameLine();
-                    ImGuiService.CenterElement(22 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(22));
                     var hideCompleted = filterConfiguration.CraftList.HideComplete;
                     ImGui.Checkbox("Hide Completed?".Loc() + "###" + itemTable.Key + "HideCompleted", ref hideCompleted);
                     if (hideCompleted != filterConfiguration.CraftList.HideComplete)
@@ -2408,7 +2408,7 @@ namespace InventoryTools.Ui
 
                     ImGui.SameLine();
                     float width = ImGui.GetWindowSize().X;
-                    width -= 28 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(28);
                     ImGui.SetCursorPosX(width);
                     if (_searchIcon.Draw(ImGuiService.GetIconTexture(66320).Handle, "tb_oib"))
                     {
@@ -2418,7 +2418,7 @@ namespace InventoryTools.Ui
                     ImGuiUtil.HoverTooltip("Toggles the add item side bar.".Loc());
 
                     ImGui.SameLine();
-                    width -= 28 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(28);
                     ImGui.SetCursorPosX(width);
                     if (_editIcon.Draw(ImGuiService.GetImageTexture("edit").Handle, "tb_edit"))
                     {
@@ -2436,7 +2436,7 @@ namespace InventoryTools.Ui
                     ImGuiUtil.HoverTooltip("Edit the craft list's configuration.".Loc());
 
                     ImGui.SameLine();
-                    width -= 28 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(28);
                     ImGui.SetCursorPosX(width);
                     if (_toggleIcon.Draw(ImGuiService.GetImageTexture("toggle").Handle, "set_active"))
                     {
@@ -2445,7 +2445,7 @@ namespace InventoryTools.Ui
                     ImGuiUtil.HoverTooltip("Toggle the current craft list.".Loc());
 
                     ImGui.SameLine();
-                    width -= 28 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(28);
                     ImGui.SetCursorPosX(width);
                     if (_toggleIcon.Draw(ImGuiService.GetImageTexture("tree_view").Handle, "toggle_craft_tree"))
                     {
@@ -2461,7 +2461,7 @@ namespace InventoryTools.Ui
                     ImGuiUtil.HoverTooltip("Open the craft list's tree view.".Loc());
 
                     ImGui.SameLine();
-                    width -= 156 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(156);
                     ImGui.SetCursorPosX(width);
                     ImGui.SetNextItemWidth(150);
                     var activeCraftList = _listService.GetActiveCraftList();
@@ -2492,7 +2492,7 @@ namespace InventoryTools.Ui
                     if (SelectedConfiguration?.IsEphemeralCraftList ?? false)
                     {
                         ImGui.SameLine();
-                        width -= 28 * ImGui.GetIO().FontGlobalScale;
+                        width -= UiScale.Px(28);
                         ImGui.SetCursorPosX(width);
                         ImGui.Image(ImGuiService.GetImageTexture("recycle").Handle,
                             new Vector2(22, 22));
@@ -2503,7 +2503,7 @@ namespace InventoryTools.Ui
 
             this.DrawVendorSummary(craftTable);
 
-            using (var contentChild = ImRaii.Child("Content", new Vector2(0, -44) * ImGui.GetIO().FontGlobalScale, true))
+            using (var contentChild = ImRaii.Child("Content", new Vector2(0, -UiScale.Px(44)), true))
             {
                 if (contentChild.Success)
                 {
@@ -2646,16 +2646,16 @@ namespace InventoryTools.Ui
 
                     var width = ImGui.GetWindowSize().X;
 
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(30);
                     ImGui.SetCursorPosX(width);
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_menuIcon.Draw(ImGuiService.GetImageTexture("menu").Handle, "openMenu"))
                     {
                     }
                     _settingsMenu.Draw();
 
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    width -= UiScale.Px(30);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     ImGui.SetCursorPosX(width);
                     if (_settingsIcon.Draw(ImGuiService.GetIconTexture(66319).Handle, "bb_ocw"))
                     {
@@ -2665,9 +2665,9 @@ namespace InventoryTools.Ui
                     ImGuiUtil.HoverTooltip("Open the configuration window.".Loc());
 
                     ImGui.SetCursorPosY(0);
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(30);
                     ImGui.SetCursorPosX(width);
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_filtersIcon.Draw(ImGuiService.GetImageTexture("filters").Handle, "openFilters"))
                     {
                         MediatorService.Publish(new ToggleGenericWindowMessage(typeof(FiltersWindow)));
@@ -2758,7 +2758,7 @@ namespace InventoryTools.Ui
 
         private void DrawSettingsPanel(FilterConfiguration filterConfiguration)
         {
-            using (var contentChild = ImRaii.Child("Content", new Vector2(0, -44) * ImGui.GetIO().FontGlobalScale, true))
+            using (var contentChild = ImRaii.Child("Content", new Vector2(0, -UiScale.Px(44)), true))
             {
                 if (contentChild.Success)
                 {
@@ -2863,7 +2863,7 @@ namespace InventoryTools.Ui
                                         {
                                             if (group.Key is FilterCategory.CraftColumns or FilterCategory.Columns)
                                             {
-                                                using (var craftColumns = ImRaii.Child("craftColumns", new (0, -100 * ImGui.GetIO().FontGlobalScale)))
+                                                using (var craftColumns = ImRaii.Child("craftColumns", new (0, -UiScale.Px(100))))
                                                 {
                                                     if (craftColumns.Success)
                                                     {
@@ -2970,9 +2970,9 @@ namespace InventoryTools.Ui
                     if (!filterConfiguration.CraftListDefault)
                     {
                         ImGui.SameLine();
-                        width -= 30 * ImGui.GetIO().FontGlobalScale;
+                        width -= UiScale.Px(30);
                         ImGui.SetCursorPosX(width);
-                        ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                        ImGuiService.CenterElement(UiScale.Px(24));
                         if (_closeSettingsIcon.Draw(ImGuiService.GetIconTexture(66311).Handle, "bb_settings"))
                         {
                             var currentViewMode = _craftWindowViewSetting.CurrentValue(_configuration);
@@ -2981,9 +2981,9 @@ namespace InventoryTools.Ui
                         ImGuiUtil.HoverTooltip("Return to the craft list.".Loc());
 
                         ImGui.SameLine();
-                        width -= 30 * ImGui.GetIO().FontGlobalScale;
+                        width -= UiScale.Px(30);
                         ImGui.SetCursorPosX(width);
-                        ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                        ImGuiService.CenterElement(UiScale.Px(24));
                         if (_resetButton.Draw(ImGuiService.GetImageTexture("nuke").Handle, "bb_reset"))
                         {
                             ImGui.OpenPopup("confirmReset");
@@ -3002,9 +3002,9 @@ namespace InventoryTools.Ui
                     else
                     {
                         ImGui.SameLine();
-                        width -= 30 * ImGui.GetIO().FontGlobalScale;
+                        width -= UiScale.Px(30);
                         ImGui.SetCursorPosX(width);
-                        ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                        ImGuiService.CenterElement(UiScale.Px(24));
                         if (_resetButton.Draw(ImGuiService.GetImageTexture("nuke").Handle, "bb_reset"))
                         {
                             ImGui.OpenPopup("Reset the default craft list?".Loc() + "##defaultReset");
@@ -3020,7 +3020,7 @@ namespace InventoryTools.Ui
                                     "Are you sure you want to reset the default craft list?.\nThis operation cannot be undone!\n\n".Loc());
                                 ImGui.Separator();
 
-                                if (ImGui.Button("OK".Loc(), new Vector2(120, 0) * ImGui.GetIO().FontGlobalScale))
+                                if (ImGui.Button("OK".Loc(), new Vector2(UiScale.Px(120), 0)))
                                 {
                                     _listService.ResetFilter(_filterService.AvailableFilters, DefaultConfiguration);
                                     ImGui.CloseCurrentPopup();
@@ -3028,7 +3028,7 @@ namespace InventoryTools.Ui
 
                                 ImGui.SetItemDefaultFocus();
                                 ImGui.SameLine();
-                                if (ImGui.Button("Cancel".Loc(), new Vector2(120, 0) * ImGui.GetIO().FontGlobalScale))
+                                if (ImGui.Button("Cancel".Loc(), new Vector2(UiScale.Px(120), 0)))
                                 {
                                     ImGui.CloseCurrentPopup();
                                 }
@@ -3036,9 +3036,9 @@ namespace InventoryTools.Ui
                         }
                     }
                     ImGui.SameLine();
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(30);
                     ImGui.SetCursorPosX(width);
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_clipboardIcon.Draw(ImGuiService.GetImageTexture("clipboard").Handle, "copyFilterBtn"))
                     {
                         ImGui.OpenPopup("copyFilter");
@@ -3089,7 +3089,7 @@ namespace InventoryTools.Ui
             ImGui.TableNextColumn();
             using (ImRaii.PushId("s_" + item.RowId))
             {
-                if (_addIcon.Draw(ImGuiService.GetIconTexture(66315).Handle, "bbadd_" + item.RowId, new Vector2(16,16) * ImGui.GetIO().FontGlobalScale))
+                if (_addIcon.Draw(ImGuiService.GetIconTexture(66315).Handle, "bbadd_" + item.RowId, UiScale.Px(16, 16)))
                 {
                     _framework.RunOnFrameworkThread(() =>
                     {
