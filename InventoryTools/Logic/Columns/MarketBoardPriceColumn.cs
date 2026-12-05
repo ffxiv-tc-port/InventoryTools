@@ -97,6 +97,11 @@ namespace InventoryTools.Logic.Columns
                                 var selectedWorldId =
                                     MarketboardWorldSetting.SelectedWorldId(columnConfiguration, activeCharacter);
                                 var pricing = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false);
+                                // 從 market_cache.csv 讀回的那筆沒有掛單明細；滑到才排（受自動下載開關管、已排過的不重排）。
+                                if (pricing is { listings: null })
+                                {
+                                    _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, true, false, out _);
+                                }
                                 // 查不到資料時 pricing 會是 null,不能讓 tooltip 開出來卻是空的。
                                 if (!_marketCache.MarketDataAvailable || pricing is { recentHistory: null, listings: null })
                                 {

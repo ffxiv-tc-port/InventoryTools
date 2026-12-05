@@ -319,7 +319,7 @@ namespace InventoryTools
                 {
                     foreach (var inventory in allItems)
                     {
-                        _marketCache.RequestCheck(inventory.ItemId, activeCharacter.WorldId, false);
+                        _marketCache.RequestCheckIfMissing(inventory.ItemId, activeCharacter.WorldId);
                     }
                 }
             }

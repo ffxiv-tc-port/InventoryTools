@@ -131,7 +131,7 @@ public class IPCService : IHostedService
         {
             if ((inventoryType == -1 || (uint)g.Container == inventoryType) && (g.RetainerId == characterId)) total += g.Quantity;
         }
-        return (uint)total;
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
     }
 
     private uint ItemCountHQ(uint itemId, ulong characterId, int inventoryType)
@@ -141,7 +141,7 @@ public class IPCService : IHostedService
         {
             if (g.Flags == InventoryItem.ItemFlags.HighQuality && (inventoryType == -1 || (uint)g.Container == inventoryType) && (g.RetainerId == characterId)) total += g.Quantity;
         }
-        return (uint)total;
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
     }
 
     private uint ItemCountOwned(uint itemId, bool currentCharacterOnly, uint[] inventoryTypes)
@@ -156,7 +156,7 @@ public class IPCService : IHostedService
                 total += g.Quantity;
             }
         }
-        return (uint)total;
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
     }
 
     // 新端點的角色型別判斷要讀 CharacterMonitor 的一般 Dictionary（框架執行緒會寫），所以排到框架執行緒算；
@@ -588,7 +588,7 @@ public class IPCService : IHostedService
                 if (characterId == null || g.RetainerId == characterId) total += g.Quantity;
             }
         }
-        return (uint)total;
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
     }
 
     private uint InventoryCountByType(uint inventoryType, ulong? characterId)
@@ -598,7 +598,7 @@ public class IPCService : IHostedService
         {
             if (characterId == null || g.RetainerId == characterId) total += g.Quantity;
         }
-        return (uint)total;
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
     }            
     
     public Task StartAsync(CancellationToken cancellationToken)
