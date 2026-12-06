@@ -38,12 +38,18 @@ namespace InventoryTools.Logic.Columns
                 {
                     var selectedWorldId = MarketboardWorldSetting.SelectedWorldId(columnConfiguration, activeCharacter);
 
-                    var marketBoardData = _marketCache.GetPricing(searchResult.InventoryItem.ItemId, selectedWorldId, false);
+                    var pricingStatus = _marketCache.GetPricing(searchResult.InventoryItem.ItemId, selectedWorldId, false, false, out var marketBoardData);
                     if (marketBoardData != null)
                     {
                         var nq = marketBoardData.MinPriceNq;
                         var hq = marketBoardData.MinPriceHq;
                         return ((int) nq, (int) hq);
+                    }
+
+                    // 自動下載關著、沒查過：畫成空白（不知道），不畫 0 也不畫永遠的 loading。
+                    if (pricingStatus == MarketCachePricingResult.NoPricing)
+                    {
+                        return null;
                     }
                 }
 
@@ -58,12 +64,18 @@ namespace InventoryTools.Logic.Columns
             {
                 var selectedWorldId = MarketboardWorldSetting.SelectedWorldId(columnConfiguration, activeCharacter);
 
-                var marketBoardData = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false);
+                var pricingStatus = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false, false, out var marketBoardData);
                 if (marketBoardData != null)
                 {
                     var nq = marketBoardData.MinPriceNq;
                     var hq = marketBoardData.MinPriceHq;
                     return ((int)nq, (int)hq);
+                }
+
+                // 自動下載關著、沒查過：畫成空白（不知道），不畫 0 也不畫永遠的 loading。
+                if (pricingStatus == MarketCachePricingResult.NoPricing)
+                {
+                    return null;
                 }
             }
 

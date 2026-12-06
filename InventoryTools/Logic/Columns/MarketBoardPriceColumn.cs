@@ -96,14 +96,15 @@ namespace InventoryTools.Logic.Columns
                             {
                                 var selectedWorldId =
                                     MarketboardWorldSetting.SelectedWorldId(columnConfiguration, activeCharacter);
-                                var pricing = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false);
+                                var pricingStatus = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false, false, out var pricing);
                                 // 從 market_cache.csv 讀回的那筆沒有掛單明細；滑到才排（受自動下載開關管、已排過的不重排）。
                                 if (pricing is { listings: null })
                                 {
                                     _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, true, false, out _);
                                 }
                                 // 查不到資料時 pricing 會是 null,不能讓 tooltip 開出來卻是空的。
-                                if (!_marketCache.MarketDataAvailable || pricing is { recentHistory: null, listings: null })
+                                if (!_marketCache.MarketDataAvailable || pricing is { recentHistory: null, listings: null }
+                                    || (pricing == null && pricingStatus is MarketCachePricingResult.NoPricing or MarketCachePricingResult.Disabled))
                                 {
                                     ImGui.Text("No data available".Loc());
                                 }
@@ -162,12 +163,18 @@ namespace InventoryTools.Logic.Columns
             if (activeCharacter != null)
             {
                 var selectedWorldId = MarketboardWorldSetting.SelectedWorldId(columnConfiguration, activeCharacter);
-                var marketBoardData = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false);
+                var pricingStatus = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false, false, out var marketBoardData);
                 if (marketBoardData != null)
                 {
                     var nq = marketBoardData.AveragePriceNq;
                     var hq = marketBoardData.AveragePriceHq;
                     return ((int)nq, (int)hq);
+                }
+
+                // 自動下載關著、沒查過：畫成空白（不知道），不畫 0 也不畫永遠的 loading。
+                if (pricingStatus == MarketCachePricingResult.NoPricing)
+                {
+                    return null;
                 }
             }
 
