@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using CriticalCommonLib.Enums;
 using CriticalCommonLib.Models;
 using CriticalCommonLib.Services;
+using CriticalCommonLib.Services.Mediator;
+using DalaMock.Host.Mediator;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Dalamud.Plugin.Ipc;
@@ -19,7 +21,7 @@ using InventoryItem = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem;
 
 namespace InventoryTools.IPC;
 
-public class IPCService : IHostedService
+public class IPCService : IHostedService, IMediatorSubscriber
 {
     private ICallGateProvider<uint, ulong?, uint>? _inventoryCountByType;
     private ICallGateProvider<uint[], ulong?, uint>? _inventoryCountByTypes;
@@ -54,7 +56,11 @@ public class IPCService : IHostedService
     private ICallGateProvider<ulong?, bool>? _retainerChanged;
     private ICallGateProvider<bool>? _isInitialized;
     private ICallGateProvider<bool, bool>? _initialized;
-    private bool _initalizedIpc;
+    private volatile bool _initalizedIpc;
+    private volatile bool _stopped;
+
+    /// <summary>每個事件端點各自只記一次「訂閱端擲例外」（不用共用節流器）。</summary>
+    private int _itemAddedFailureLogged, _itemRemovedFailureLogged, _retainerChangedFailureLogged, _initializedFailureLogged;
 
     private readonly IDalamudPluginInterface _pluginInterface;
     private ILogger<IPCService> _logger;
@@ -69,8 +75,11 @@ public class IPCService : IHostedService
     private readonly InventoryScopeCalculator _inventoryScopeCalculator;
     private static readonly TimeSpan IpcFrameworkWait = TimeSpan.FromSeconds(5);
 
-    public IPCService(IDalamudPluginInterface pluginInterface, ILogger<IPCService> logger, ICharacterMonitor characterMonitor, IListService listService, IInventoryMonitor inventoryMonitor, ListFilterService listFilterService, IFramework framework, InventoryScopeCalculator inventoryScopeCalculator)
+    public MediatorService MediatorService { get; }
+
+    public IPCService(IDalamudPluginInterface pluginInterface, ILogger<IPCService> logger, ICharacterMonitor characterMonitor, IListService listService, IInventoryMonitor inventoryMonitor, ListFilterService listFilterService, IFramework framework, InventoryScopeCalculator inventoryScopeCalculator, MediatorService mediatorService)
     {
+        MediatorService = mediatorService;
         _framework = framework;
         _inventoryScopeCalculator = inventoryScopeCalculator;
         _pluginInterface = pluginInterface;
@@ -89,8 +98,8 @@ public class IPCService : IHostedService
             {
                 if (changedItem.ItemId != 1)
                 {
-                    _itemAdded?.SendMessage((changedItem.ItemId, changedItem.Flags, changedItem.CharacterId,
-                        (uint)changedItem.Quantity));
+                    SendSafely(_itemAdded, (changedItem.ItemId, changedItem.Flags, changedItem.CharacterId,
+                        (uint)changedItem.Quantity), ref _itemAddedFailureLogged, "AllaganTools.ItemAdded");
                 }
             }
 
@@ -98,8 +107,8 @@ public class IPCService : IHostedService
             {
                 if (changedItem.ItemId != 1)
                 {
-                    _itemRemoved?.SendMessage((changedItem.ItemId, changedItem.Flags, changedItem.CharacterId,
-                        (uint)changedItem.Quantity));
+                    SendSafely(_itemRemoved, (changedItem.ItemId, changedItem.Flags, changedItem.CharacterId,
+                        (uint)changedItem.Quantity), ref _itemRemovedFailureLogged, "AllaganTools.ItemRemoved");
                 }
             }
         }
@@ -570,7 +579,46 @@ public class IPCService : IHostedService
 
     private void CharacterMonitorOnOnActiveRetainerChanged(ulong retainerId)
     {
-        _retainerChanged?.SendMessage(retainerId);
+        SendSafely(_retainerChanged, (ulong?)retainerId, ref _retainerChangedFailureLogged, "AllaganTools.RetainerChanged");
+    }
+
+    /// <summary>
+    /// Dalamud 的 SendMessage 對訂閱端擲的例外不攔：會跳過其餘訂閱者、往回丟到我們的事件處理（載入路徑上＝插件載入失敗）。
+    /// 失敗每個端點只記一次 Warning。
+    /// </summary>
+    private void SendSafely<T>(ICallGateProvider<T, bool>? provider, T value, ref int failureLogged, string name)
+    {
+        if (provider == null)
+        {
+            return;
+        }
+
+        try
+        {
+            provider.SendMessage(value);
+        }
+        catch (Exception e)
+        {
+            if (Interlocked.Exchange(ref failureLogged, 1) == 0)
+            {
+                _logger.LogWarning(e, "IPC 事件 {Name} 的訂閱端擲了例外，這次送出中斷；別的插件的問題，不影響本插件（同一端點只記這一次）。", name);
+            }
+        }
+    }
+
+    /// <summary>背包紀錄載入完（插件載入完成）才在框架執行緒上立旗標、送 Initialized：之前回 true 會讓對方查到 0。</summary>
+    private void PluginLoaded(PluginLoadedMessage message)
+    {
+        _framework.RunOnFrameworkThread(() =>
+        {
+            if (_stopped)
+            {
+                return;
+            }
+
+            _initalizedIpc = true;
+            SendSafely(_initialized, true, ref _initializedFailureLogged, "AllaganTools.Initialized");
+        });
     }
 
     private uint InventoryCountByTypes(uint[] inventoryTypes, ulong? characterId)
@@ -700,10 +748,7 @@ public class IPCService : IHostedService
         //External Events
         _characterMonitor.OnActiveRetainerChanged += CharacterMonitorOnOnActiveRetainerChanged;
         _inventoryMonitor.OnInventoryChanged += InventoryMonitorOnOnInventoryChanged;
-
-        _initalizedIpc = true;
-        
-        _initialized.SendMessage(true);
+        MediatorService.Subscribe<PluginLoadedMessage>(this, PluginLoaded);
 
         return Task.CompletedTask;
     }
@@ -711,6 +756,8 @@ public class IPCService : IHostedService
     public Task StopAsync(CancellationToken cancellationToken)
     {
         _logger.LogTrace("Stopping service {Type} ({This})", GetType().Name, this);
+        _stopped = true;
+        MediatorService.UnsubscribeAll(this);
         _characterMonitor.OnActiveRetainerChanged -= CharacterMonitorOnOnActiveRetainerChanged;
         _inventoryMonitor.OnInventoryChanged -= InventoryMonitorOnOnInventoryChanged;
         _inventoryCountByType?.UnregisterFunc();
