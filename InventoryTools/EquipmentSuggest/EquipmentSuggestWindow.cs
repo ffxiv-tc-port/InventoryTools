@@ -114,11 +114,6 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                             "https://github.com/Critical-Impact/InventoryTools".OpenBrowser();
                         }
 
-                        if (ImGui.MenuItem("Ko-Fi".Loc()))
-                        {
-                            "https://ko-fi.com/critical_impact".OpenBrowser();
-                        }
-
                         if (ImGui.MenuItem("Close".Loc()))
                         {
                             this.IsOpen = false;
