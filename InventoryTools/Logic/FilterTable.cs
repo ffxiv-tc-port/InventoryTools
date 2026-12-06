@@ -326,41 +326,44 @@ namespace InventoryTools.Logic
                             }
 
                             var renderSortedItems = RenderSearchResults;
-                            clipper.Begin(renderSortedItems.Count);
-                            while (clipper.Step())
+                            try
                             {
-                                for (var index = clipper.DisplayStart; index < clipper.DisplayEnd; index++)
+                                clipper.Begin(renderSortedItems.Count);
+                                while (clipper.Step())
                                 {
-                                    var item = renderSortedItems[index];
-                                    ImGui.TableNextRow(ImGuiTableRowFlags.None, FilterConfiguration.TableHeight);
-                                    ImGui.PushID(index);
-                                    for (var columnIndex = 0; columnIndex < Columns.Count; columnIndex++)
+                                    for (var index = clipper.DisplayStart; index < clipper.DisplayEnd; index++)
                                     {
-                                        var column = Columns[columnIndex];
-                                        var columnMessages = column.Column.Draw(FilterConfiguration, column, item, index, columnIndex);
-                                        if (columnMessages != null)
+                                        var item = renderSortedItems[index];
+                                        ImGui.TableNextRow(ImGuiTableRowFlags.None, FilterConfiguration.TableHeight);
+                                        using var rowId = ImRaii.PushId(index);
+                                        for (var columnIndex = 0; columnIndex < Columns.Count; columnIndex++)
                                         {
-                                            messages.AddRange(columnMessages);
-                                        }
-                                        if (columnIndex == 0)
-                                        {
-                                            ImGui.SameLine();
-                                            var menuMessages = DrawMenu(FilterConfiguration, column,
-                                                item,
-                                                index);
-                                            if (menuMessages != null)
+                                            var column = Columns[columnIndex];
+                                            var columnMessages = column.Column.Draw(FilterConfiguration, column, item, index, columnIndex);
+                                            if (columnMessages != null)
                                             {
-                                                messages.AddRange(menuMessages);
+                                                messages.AddRange(columnMessages);
+                                            }
+                                            if (columnIndex == 0)
+                                            {
+                                                ImGui.SameLine();
+                                                var menuMessages = DrawMenu(FilterConfiguration, column,
+                                                    item,
+                                                    index);
+                                                if (menuMessages != null)
+                                                {
+                                                    messages.AddRange(menuMessages);
+                                                }
                                             }
                                         }
                                     }
-
-                                    ImGui.PopID();
                                 }
                             }
-
-                            clipper.End();
-                            clipper.Destroy();
+                            finally
+                            {
+                                clipper.End();
+                                clipper.Destroy();
+                            }
                         }
                         else if(FilterConfiguration.FilterType == FilterType.GameItemFilter)
                         {
@@ -371,12 +374,61 @@ namespace InventoryTools.Logic
                                 clipper.ItemsHeight = 32;
                             }
 
-                            clipper.Begin(RenderSearchResults.Count);
-                            while (clipper.Step())
+                            try
                             {
-                                for (var index = clipper.DisplayStart; index < clipper.DisplayEnd; index++)
+                                clipper.Begin(RenderSearchResults.Count);
+                                while (clipper.Step())
                                 {
-                                    if (index >= 0 && index < RenderSearchResults.Count)
+                                    for (var index = clipper.DisplayStart; index < clipper.DisplayEnd; index++)
+                                    {
+                                        if (index >= 0 && index < RenderSearchResults.Count)
+                                        {
+                                            var item = RenderSearchResults[index];
+                                            ImGui.TableNextRow(ImGuiTableRowFlags.None, FilterConfiguration.TableHeight);
+                                            for (var columnIndex = 0; columnIndex < Columns.Count; columnIndex++)
+                                            {
+                                                var column = Columns[columnIndex];
+                                                var columnMessages = column.Column.Draw(FilterConfiguration, column, item, index, columnIndex);
+                                                if (columnMessages != null)
+                                                {
+                                                    messages.AddRange(columnMessages);
+                                                }
+
+                                                if (columnIndex == 0)
+                                                {
+                                                    ImGui.SameLine();
+                                                    var menuMessages = DrawMenu(FilterConfiguration, column,item, index);
+                                                    if (menuMessages != null)
+                                                    {
+                                                        messages.AddRange(menuMessages);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            finally
+                            {
+                                clipper.End();
+                                clipper.Destroy();
+                            }
+                        }
+                        else
+                        {
+                            ImGuiListClipperPtr clipper;
+                            unsafe
+                            {
+                                clipper = ImGui.ImGuiListClipper();
+                                clipper.ItemsHeight = 32;
+                            }
+
+                            try
+                            {
+                                clipper.Begin(RenderSearchResults.Count);
+                                while (clipper.Step())
+                                {
+                                    for (var index = clipper.DisplayStart; index < clipper.DisplayEnd; index++)
                                     {
                                         var item = RenderSearchResults[index];
                                         ImGui.TableNextRow(ImGuiTableRowFlags.None, FilterConfiguration.TableHeight);
@@ -388,10 +440,9 @@ namespace InventoryTools.Logic
                                             {
                                                 messages.AddRange(columnMessages);
                                             }
-
-                                            if (columnIndex == 0)
+                                            ImGui.SameLine();
+                                            if (columnIndex == Columns.Count - 1)
                                             {
-                                                ImGui.SameLine();
                                                 var menuMessages = DrawMenu(FilterConfiguration, column,item, index);
                                                 if (menuMessages != null)
                                                 {
@@ -402,49 +453,11 @@ namespace InventoryTools.Logic
                                     }
                                 }
                             }
-
-                            clipper.End();
-                            clipper.Destroy();
-                        }
-                        else
-                        {
-                            ImGuiListClipperPtr clipper;
-                            unsafe
+                            finally
                             {
-                                clipper = ImGui.ImGuiListClipper();
-                                clipper.ItemsHeight = 32;
+                                clipper.End();
+                                clipper.Destroy();
                             }
-
-                            clipper.Begin(RenderSearchResults.Count);
-                            while (clipper.Step())
-                            {
-                                for (var index = clipper.DisplayStart; index < clipper.DisplayEnd; index++)
-                                {
-                                    var item = RenderSearchResults[index];
-                                    ImGui.TableNextRow(ImGuiTableRowFlags.None, FilterConfiguration.TableHeight);
-                                    for (var columnIndex = 0; columnIndex < Columns.Count; columnIndex++)
-                                    {
-                                        var column = Columns[columnIndex];
-                                        var columnMessages = column.Column.Draw(FilterConfiguration, column, item, index, columnIndex);
-                                        if (columnMessages != null)
-                                        {
-                                            messages.AddRange(columnMessages);
-                                        }
-                                        ImGui.SameLine();
-                                        if (columnIndex == Columns.Count - 1)
-                                        {
-                                            var menuMessages = DrawMenu(FilterConfiguration, column,item, index);
-                                            if (menuMessages != null)
-                                            {
-                                                messages.AddRange(menuMessages);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            clipper.End();
-                            clipper.Destroy();
                         }
                     }
                 }

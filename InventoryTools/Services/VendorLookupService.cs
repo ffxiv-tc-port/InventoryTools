@@ -112,6 +112,9 @@ public class VendorLookupService
     /// <summary>道具 id → 商人清單（可能是空的＝問到了但沒有）。🔴 只在主執行緒上碰，見類別註解。</summary>
     private readonly Dictionary<uint, List<VendorHint>> _cache = new();
 
+    /// <summary>每個道具上次挑出的那筆與當時所在區域；製作視窗每幀都查，同區域直接回這筆，換區域才重挑。</summary>
+    private readonly Dictionary<uint, (uint Territory, VendorHint Best)> _bestByItem = new();
+
     private DateTime _retryUnknownAfter = DateTime.MinValue;
 
     public VendorLookupService(
@@ -167,15 +170,37 @@ public class VendorLookupService
             return (VendorLookupState.NoVendor, null);
         }
 
-        var currentTerritory = _clientState.TerritoryType;
-        var best = hints
-            .OrderBy(c => c.TerritoryTypeId == currentTerritory ? 0 : 1)
-            .ThenBy(c => string.IsNullOrEmpty(c.NpcName) ? 1 : 0)
-            .ThenBy(c => c.NpcId)
-            .First();
+        uint currentTerritory = _clientState.TerritoryType;
+        if (_bestByItem.TryGetValue(itemId, out var picked) && picked.Territory == currentTerritory)
+        {
+            return (VendorLookupState.Found, picked.Best);
+        }
 
+        var best = PickBest(hints, currentTerritory);
+        _bestByItem[itemId] = (currentTerritory, best);
         return (VendorLookupState.Found, best);
     }
+
+    /// <summary>與「所在區域優先 → 有名字優先 → npcId 小的」穩定排序後取第一筆相同（同分取清單裡先出現的）。</summary>
+    private static VendorHint PickBest(List<VendorHint> hints, uint currentTerritory)
+    {
+        var best = hints[0];
+        var bestKey = SortKey(best, currentTerritory);
+        for (var i = 1; i < hints.Count; i++)
+        {
+            var key = SortKey(hints[i], currentTerritory);
+            if (key.CompareTo(bestKey) < 0)
+            {
+                best = hints[i];
+                bestKey = key;
+            }
+        }
+
+        return best;
+    }
+
+    private static (int OtherZone, int NoName, uint NpcId) SortKey(VendorHint hint, uint currentTerritory) =>
+        (hint.TerritoryTypeId == currentTerritory ? 0 : 1, string.IsNullOrEmpty(hint.NpcName) ? 1 : 0, hint.NpcId);
 
     /// <summary>Lifestream 裝了、載入了，而且現在沒在忙。</summary>
     public bool IsTravelAvailable() => _lifestreamIpc.IsAvailable();

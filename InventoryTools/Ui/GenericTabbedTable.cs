@@ -214,7 +214,8 @@ public abstract class GenericTabbedTable<T> : GenericWindow, IGenericTabbedTable
             index++;
         }
 
-        var items = data.ToList();
+        // GetItems 已經回 List：不再每幀複製一份；畫的途中清單變短就停（下面有界線檢查）。
+        var items = data as List<T> ?? data.ToList();
         ImGuiListClipperPtr clipper;
         unsafe
         {
@@ -222,37 +223,46 @@ public abstract class GenericTabbedTable<T> : GenericWindow, IGenericTabbedTable
             clipper.ItemsHeight = RowSize;
         }
 
-        clipper.Begin(items.Count);
-        while (clipper.Step())
+        try
         {
-            for (var clipperIndex = clipper.DisplayStart; clipperIndex < clipper.DisplayEnd; clipperIndex++)
+            clipper.Begin(items.Count);
+            while (clipper.Step())
             {
-                var ex = items[clipperIndex];
-                ImGui.TableNextRow(ImGuiTableRowFlags.None, RowSize);
-                ImGui.PushID(GetRowId(ex));
-
-                var columnIndex = 0;
-                for (var i = 0; i < tableColumns.Count; i++)
+                for (var clipperIndex = clipper.DisplayStart; clipperIndex < clipper.DisplayEnd; clipperIndex++)
                 {
-                    var column = tableColumns[i];
-                    if (column.AllTabOnly && contentTypeId != 0)
+                    if (clipperIndex >= items.Count)
                     {
-                        continue;
+                        break;
                     }
-                    ImGui.PushID(columnIndex);
-                    ImGui.TableNextColumn();
-                    column.Draw?.Invoke(ex, contentTypeId);
 
-                    ImGui.PopID();
-                    columnIndex++;
+                    var ex = items[clipperIndex];
+                    ImGui.TableNextRow(ImGuiTableRowFlags.None, RowSize);
+                    using var rowId = ImRaii.PushId(GetRowId(ex));
+
+                    var columnIndex = 0;
+                    for (var i = 0; i < tableColumns.Count; i++)
+                    {
+                        var column = tableColumns[i];
+                        if (column.AllTabOnly && contentTypeId != 0)
+                        {
+                            continue;
+                        }
+                        using (ImRaii.PushId(columnIndex))
+                        {
+                            ImGui.TableNextColumn();
+                            column.Draw?.Invoke(ex, contentTypeId);
+                        }
+
+                        columnIndex++;
+                    }
                 }
-
-                ImGui.PopID();
             }
         }
-
-        clipper.End();
-        clipper.Destroy();
+        finally
+        {
+            clipper.End();
+            clipper.Destroy();
+        }
 
         if (refresh)
         {

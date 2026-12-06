@@ -300,6 +300,32 @@ namespace InventoryTools.Logic.Columns.Buttons
                 ImGui.TextWrapped("Vendor: ?? - ??".Loc(npcName, placeName));
             }
 
+            // 提示字串只在滑鼠移上去時組：這一欄每幀每列都畫。
+            if (ImGui.IsItemHovered())
+            {
+                DrawVendorTooltip(hint, npcName, placeName);
+            }
+
+            var canTravel = _vendorLookupService.IsTravelAvailable();
+            using (ImRaii.Disabled(!canTravel))
+            {
+                if (ImGui.Button("Travel".Loc() + "##vendorTravel" + rowIndex))
+                {
+                    _vendorLookupService.Travel(hint, searchResult.Item.NameString);
+                }
+            }
+
+            // ⚠️ 按鈕被 Disabled 包住時預設不算 hover，「為什麼是灰的」那一則會永遠不出現
+            // ——所以要帶 AllowWhenDisabled。
+            ImGuiUtil.HoverTooltip(
+                canTravel
+                    ? "Have Lifestream teleport and take you to this vendor.".Loc()
+                    : "Lifestream is not installed or is busy, so travelling automatically is unavailable.".Loc(),
+                ImGuiHoveredFlags.AllowWhenDisabled);
+        }
+
+        private static void DrawVendorTooltip(VendorHint hint, string npcName, string placeName)
+        {
             // 🔴 MapCoordinatesKnown 為 false 時那兩個座標欄位是 0，
             //    把它印出來等於告訴使用者商人在地圖原點。
             var tooltipLines = new List<string>
@@ -321,23 +347,6 @@ namespace InventoryTools.Logic.Columns.Buttons
             }
 
             ImGuiUtil.HoverTooltip(string.Join("\n", tooltipLines));
-
-            var canTravel = _vendorLookupService.IsTravelAvailable();
-            using (ImRaii.Disabled(!canTravel))
-            {
-                if (ImGui.Button("Travel".Loc() + "##vendorTravel" + rowIndex))
-                {
-                    _vendorLookupService.Travel(hint, searchResult.Item.NameString);
-                }
-            }
-
-            // ⚠️ 按鈕被 Disabled 包住時預設不算 hover，「為什麼是灰的」那一則會永遠不出現
-            // ——所以要帶 AllowWhenDisabled。
-            ImGuiUtil.HoverTooltip(
-                canTravel
-                    ? "Have Lifestream teleport and take you to this vendor.".Loc()
-                    : "Lifestream is not installed or is busy, so travelling automatically is unavailable.".Loc(),
-                ImGuiHoveredFlags.AllowWhenDisabled);
         }
 
         private bool DrawGatherButtons(SearchResult searchResult, int rowIndex, bool needsSameLine)
