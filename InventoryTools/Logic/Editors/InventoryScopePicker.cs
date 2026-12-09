@@ -7,6 +7,7 @@ using CriticalCommonLib.Models;
 using CriticalCommonLib.Services;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 using InventoryTools.Misc;
 using InventoryTools.Services;
 using InventoryTools.Ui.Widgets;
@@ -157,6 +158,14 @@ public class InventoryScopePicker
             if (combo)
             {
                 ImGui.Text("Inventory Scope Editor".Loc());
+                if (TcUi.InfoMarker())
+                {
+                    using var tip = TcUi.BeginTooltip();
+                    ImGui.TextUnformatted("The inventory scope editor allows you define which inventories you want to search across.".Loc());
+                    ImGui.TextUnformatted("By default, every inventory Allagan Tools knows about is searched.".Loc());
+                    ImGui.TextUnformatted("By providing a set of scopes, you are narrowing down which inventories are displayed.".Loc());
+                }
+
                 using(var child = ImRaii.Child("selected", new Vector2(200, 0) * ImGui.GetIO().FontGlobalScale , true, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
@@ -230,9 +239,10 @@ public class InventoryScopePicker
                 {
                     if (_selectedScope == null)
                     {
-                        ImGui.TextWrapped("The inventory scope editor allows you define which inventories you want to search across.".Loc());
-                        ImGui.TextWrapped("By default, every inventory Allagan Tools knows about is searched.".Loc());
-                        ImGui.TextWrapped("By providing a set of scopes, you are narrowing down which inventories are displayed.".Loc());
+                        if (searchScopes.Count != 0)
+                        {
+                            ImGui.TextDisabled("Select a scope on the left to edit it.".Loc());
+                        }
                     }
                     else
                     {

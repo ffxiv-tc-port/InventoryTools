@@ -7,6 +7,7 @@ using CriticalCommonLib.Models;
 using CriticalCommonLib.Services;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 using InventoryTools;
 using InventoryTools.Misc;
 using InventoryTools.Services;
@@ -444,6 +445,14 @@ public class CharacterScopePicker
             if (combo)
             {
                 ImGui.Text("Character Scope Editor".Loc());
+                if (TcUi.InfoMarker())
+                {
+                    using var tip = TcUi.BeginTooltip();
+                    ImGui.TextUnformatted("The character scope editor allows you define which characters you want to search across.".Loc());
+                    ImGui.TextUnformatted("By default, every character Allagan Tools knows about is searched.".Loc());
+                    ImGui.TextUnformatted("By providing a set of scopes, you are narrowing down from which characters are displayed/counted.".Loc());
+                }
+
                 using(var child = ImRaii.Child("selected", new Vector2(200, 0) * ImGui.GetIO().FontGlobalScale , true, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
@@ -506,9 +515,10 @@ public class CharacterScopePicker
                 {
                     if (_selectedScope == null)
                     {
-                        ImGui.TextWrapped("The character scope editor allows you define which characters you want to search across.".Loc());
-                        ImGui.TextWrapped("By default, every character Allagan Tools knows about is searched.".Loc());
-                        ImGui.TextWrapped("By providing a set of scopes, you are narrowing down from which characters are displayed/counted.".Loc());
+                        if (searchScopes.Count != 0)
+                        {
+                            ImGui.TextDisabled("Select a scope on the left to edit it.".Loc());
+                        }
                     }
                     else
                     {

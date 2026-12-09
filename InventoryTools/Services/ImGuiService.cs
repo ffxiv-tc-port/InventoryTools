@@ -9,6 +9,7 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Common.Math;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 using InventoryTools.Extensions;
 using InventoryTools.Logic;
 
@@ -209,24 +210,17 @@ public class ImGuiService : AllaganLib.Interface.Services.ImGuiService
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public void HelpMarker(string helpText, string? imagePath = null, System.Numerics.Vector2? imageSize = null)
     {
-        ImGui.TextDisabled("(?)");
-        if (ImGui.IsItemHovered())
+        // Callers do their own SameLine; the kit marker also shows the tooltip inside disabled sections.
+        if (TcUi.InfoMarker(sameLine: false))
         {
-            using (var tooltip = ImRaii.Tooltip())
+            using var tooltip = TcUi.BeginTooltip();
+            ImGui.TextUnformatted(helpText.Loc());
+            if (imagePath != null)
             {
-                if (tooltip)
-                {
-                    ImGui.PushTextWrapPos(ImGui.GetFontSize() * 35.0f);
-                    ImGui.TextUnformatted(helpText.Loc());
-                    ImGui.PopTextWrapPos();
-                    if (imagePath != null)
-                    {
-                        var sourceIcon = LoadImage(imagePath);
-                        ImGui.Image(sourceIcon.GetWrapOrEmpty().Handle, imageSize ??
-                                                                             new Vector2(200, 200) *
-                                                                             ImGui.GetIO().FontGlobalScale);
-                    }
-                }
+                var sourceIcon = LoadImage(imagePath);
+                ImGui.Image(sourceIcon.GetWrapOrEmpty().Handle, imageSize ??
+                                                                     new Vector2(200, 200) *
+                                                                     ImGui.GetIO().FontGlobalScale);
             }
         }
     }
@@ -234,35 +228,27 @@ public class ImGuiService : AllaganLib.Interface.Services.ImGuiService
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public void HelpMarker(List<string> helpText, string? imagePath = null, System.Numerics.Vector2? imageSize = null)
     {
-        ImGui.TextDisabled("(?)");
-        if (ImGui.IsItemHovered())
+        if (TcUi.InfoMarker(sameLine: false))
         {
-            using (var tooltip = ImRaii.Tooltip())
+            using var tooltip = TcUi.BeginTooltip();
+            foreach (var line in helpText)
             {
-                if (tooltip)
+                if (line == "")
                 {
-                    ImGui.PushTextWrapPos(ImGui.GetFontSize() * 35.0f);
-                    foreach (var line in helpText)
-                    {
-                        if (line == "")
-                        {
-                            ImGui.Separator();
-                        }
-                        else
-                        {
-                            ImGui.TextUnformatted(line);
-                        }
-                    }
-
-                    ImGui.PopTextWrapPos();
-                    if (imagePath != null)
-                    {
-                        var sourceIcon = LoadImage(imagePath);
-                        ImGui.Image(sourceIcon.GetWrapOrEmpty().Handle, imageSize ??
-                                                                             new Vector2(200, 200) *
-                                                                             ImGui.GetIO().FontGlobalScale);
-                    }
+                    ImGui.Separator();
                 }
+                else
+                {
+                    ImGui.TextUnformatted(line);
+                }
+            }
+
+            if (imagePath != null)
+            {
+                var sourceIcon = LoadImage(imagePath);
+                ImGui.Image(sourceIcon.GetWrapOrEmpty().Handle, imageSize ??
+                                                                     new Vector2(200, 200) *
+                                                                     ImGui.GetIO().FontGlobalScale);
             }
         }
     }

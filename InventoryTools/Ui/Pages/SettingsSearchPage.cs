@@ -4,6 +4,7 @@ using System.Linq;
 using CriticalCommonLib.Services.Mediator;
 using DalaMock.Host.Mediator;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 using InventoryTools.Extensions;
 using InventoryTools.Logic.Settings.Abstract;
 using InventoryTools.Services;
@@ -76,7 +77,7 @@ public class SettingsSearchPage : Page
 
         if (_terms.Length == 0)
         {
-            ImGui.TextWrapped("Type above to list the matching settings from every settings page; a change made here is the same as on the original page.".Loc());
+            TcUi.Wrapped("Type above to list the matching settings from every settings page; a change made here is the same as on the original page.".Loc());
             return null;
         }
 
@@ -122,9 +123,9 @@ public class SettingsSearchPage : Page
 
         if (ImGui.IsItemHovered())
         {
-            ImGui.SetTooltip(("Shows only the settings whose name or description contains the text; " +
-                              "separate words with spaces to require all of them.\n" +
-                              "The search text is not saved.").Loc());
+            TcUi.Tooltip(("Shows only the settings whose name or description contains the text; " +
+                           "separate words with spaces to require all of them.\n" +
+                           "The search text is not saved.").Loc());
         }
 
         ImGui.SameLine();

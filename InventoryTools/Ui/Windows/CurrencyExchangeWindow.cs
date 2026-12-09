@@ -16,6 +16,7 @@ using CriticalCommonLib.Services;
 using CriticalCommonLib.Services.Mediator;
 using DalaMock.Host.Mediator;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin.Services;
@@ -300,8 +301,10 @@ public class CurrencyExchangeWindow : GenericWindow, IMenuWindow
         var worldName = _worldSheet.GetRowOrDefault(worldId)?.Name.ExtractText() ?? "?";
         ImGui.TextColored(ImGuiColors.DalamudGrey, "Prices: ??".Loc(worldName));
         ImGui.SameLine();
-        ImGui.TextColored(ImGuiColors.DalamudGrey, "(?)");
-        HoverText("Value per 1 currency = (market price of what you get x quantity - other things you also pay) / currency spent.\nMarket price is the lower of the recent average and the current cheapest listing on your home world, before market tax.\nSales/day counts sale transactions over the market history window in settings.\nGrey rows are older than the market refresh time in settings.\n\"Cannot value\" means the reward cannot be sold on the market, or something else you must also pay cannot be bought there.".Loc());
+        if (TcUi.InfoMarker(sameLine: false))
+        {
+            TcUi.Tooltip("Value per 1 currency = (market price of what you get x quantity - other things you also pay) / currency spent.\nMarket price is the lower of the recent average and the current cheapest listing on your home world, before market tax.\nSales/day counts sale transactions over the market history window in settings.\nGrey rows are older than the market refresh time in settings.\n\"Cannot value\" means the reward cannot be sold on the market, or something else you must also pay cannot be bought there.".Loc());
+        }
 
         var canQuery = _universalisAvailability.IsWorldSupported(worldId) && _uncheckedCount > 0;
         using (ImRaii.Disabled(!canQuery))
@@ -346,8 +349,10 @@ public class CurrencyExchangeWindow : GenericWindow, IMenuWindow
         }
 
         ImGui.SameLine();
-        ImGui.TextColored(ImGuiColors.DalamudGrey, "(?)");
-        HoverText("Net value first: rank by Gil per 1.\nSells out first: rank by robust value = Gil per 1 x min(1, sales/day / units you can exchange). Units you can exchange = how many times your holding covers the cost x items per exchange (counted as one exchange if you cannot afford any).\nRows whose sales/day is unknown are not ranked by robust value; they go after the rows that are and show \"Sales ?\".\nNegative values are not discounted.".Loc());
+        if (TcUi.InfoMarker(sameLine: false))
+        {
+            TcUi.Tooltip("Net value first: rank by Gil per 1.\nSells out first: rank by robust value = Gil per 1 x min(1, sales/day / units you can exchange). Units you can exchange = how many times your holding covers the cost x items per exchange (counted as one exchange if you cannot afford any).\nRows whose sales/day is unknown are not ranked by robust value; they go after the rows that are and show \"Sales ?\".\nNegative values are not discounted.".Loc());
+        }
 
         ImGui.TextColored(_summaryMuted ? ImGuiColors.DalamudGrey : ImGuiColors.DalamudWhite, _summaryText);
         if (_summaryTooltip.Length != 0)
