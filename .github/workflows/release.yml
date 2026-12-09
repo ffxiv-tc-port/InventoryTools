@@ -4,7 +4,7 @@ name: Release
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 
 env:
   INTERNAL_NAME: InventoryTools
@@ -13,11 +13,14 @@ env:
 
 jobs:
   release:
+    permissions:
+      contents: write
     runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           submodules: recursive
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@34cfbaee7f672c76950673338facd8a73f637506 # v1.1.3
@@ -36,17 +39,17 @@ jobs:
         run: dotnet restore InventoryTools
       - name: Build
         run: >
-          dotnet build -c ${{ env.CONFIGURATION }} --no-restore -p:DalamudLibPath="$env:RUNNER_TEMP\dalamud-pinned\"
+          dotnet build -c $env:CONFIGURATION --no-restore -p:DalamudLibPath="$env:RUNNER_TEMP\dalamud-pinned\"
           -p:Version=${{ steps.version.outputs.version }}
           -p:AssemblyVersion=${{ steps.version.outputs.version }}
           -p:FileVersion=${{ steps.version.outputs.version }}
-          ${{ env.INTERNAL_NAME }}
+          $env:INTERNAL_NAME
       - name: 移除發佈檔裡的重複安裝包與其他平台原生檔
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $outDir = 'InventoryTools/bin/${{ env.CONFIGURATION }}'
-          $asmName = '${{ env.INTERNAL_NAME }}'
+          $outDir = "InventoryTools/bin/${env:CONFIGURATION}"
+          $asmName = "${env:INTERNAL_NAME}"
 
           # DalamudPackager 已經在 $outDir/$asmName/latest.zip 打包過一份完整內容，
           # 下面的 Archive 步驟又把整個 $outDir 再包一次，導致同樣的內容被打包兩次。
@@ -71,7 +74,7 @@ jobs:
           }
       - name: Zip artifact
         shell: pwsh
-        run: Compress-Archive -Path "InventoryTools\bin\${{ env.CONFIGURATION }}\*" -DestinationPath "${{ env.INTERNAL_NAME }}.zip"
+        run: Compress-Archive -Path "InventoryTools\bin\${env:CONFIGURATION}\*" -DestinationPath "${env:INTERNAL_NAME}.zip"
       - name: 帳號痕跡閘門（上傳前；needle 由 secret 提供，讀不到就不放行）
         shell: pwsh
         env:
@@ -115,7 +118,7 @@ jobs:
             }
             return $h
           }
-          $globs = @('${{ env.INTERNAL_NAME }}.zip', 'InventoryTools\bin\${{ env.CONFIGURATION }}\${{ env.INTERNAL_NAME }}.json')
+          $globs = @("${env:INTERNAL_NAME}.zip", "InventoryTools\bin\${env:CONFIGURATION}\${env:INTERNAL_NAME}.json")
           $root = (Get-Location).Path
           $rxs = @(foreach ($g in $globs) { '^' + [Regex]::Escape($g.Replace('\', '/')).Replace('\*\*/', '(?:.*/)?').Replace('\*\*', '.*').Replace('\*', '[^/]*').Replace('\?', '[^/]') + '$' })
           $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Force | ForEach-Object {
