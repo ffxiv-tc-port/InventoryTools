@@ -11,6 +11,7 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Dalamud.Bindings.ImGui;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.ItemRenderers;
 
@@ -56,13 +57,13 @@ public class ItemGardeningCrossbreedSourceRenderer : ItemInfoRenderer<ItemGarden
                     ImGui.TableNextColumn();
                     foreach (var source in chunkedSource)
                     {
-                        ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(source.Seed1.Icon)).GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                        ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(source.Seed1.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(18, 18));
                         ImGui.SameLine();
                         ImGui.Text($"{source.Seed1.NameString}");
                         ImGui.SameLine();
                         ImGui.Text(" x ".Loc());
                         ImGui.SameLine();
-                        ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(source.Seed2.Icon)).GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                        ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(source.Seed2.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(18, 18));
                         ImGui.SameLine();
                         ImGui.Text($"{source.Seed2.NameString}");
                     }

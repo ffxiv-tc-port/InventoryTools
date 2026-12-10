@@ -26,6 +26,7 @@ using Lumina.Extensions;
 using Microsoft.Extensions.Logging;
 using OtterGui;
 using ImGuiTable = OtterGui.ImGuiTable;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Columns.Buttons
 {
@@ -215,7 +216,7 @@ namespace InventoryTools.Logic.Columns.Buttons
 
                     ImGui.SameLine();
                     var wrap = ImGuiService.TextureProvider.GetFromGameIcon(new GameIconLookup(66317)).GetWrapOrEmpty();
-                    ImGui.Image(wrap.Handle, new(16, 16));
+                    ImGui.Image(wrap.Handle, UiScale.Px(16, 16));
 
                     if (ImGui.IsItemHovered())
                     {
@@ -426,7 +427,7 @@ namespace InventoryTools.Logic.Columns.Buttons
                 }
 
                 ImGui.SameLine(0, 0);
-                if (ImGuiP.ArrowButtonEx("select##" + rowIndex, ImGuiDir.Down, new Vector2(24,24)))
+                if (ImGuiP.ArrowButtonEx("select##" + rowIndex, ImGuiDir.Down, UiScale.Px(24, 24)))
                 {
                     ImGui.OpenPopup("buyLocations" + rowIndex);
                 }
@@ -435,7 +436,7 @@ namespace InventoryTools.Logic.Columns.Buttons
                 {
                     if (popup.Success)
                     {
-                        using (var scroller = ImRaii.Child("buyLocationsScroll" + rowIndex, new(400, 200)))
+                        using (var scroller = ImRaii.Child("buyLocationsScroll" + rowIndex, UiScale.Px(400, 200)))
                         {
                             if (scroller.Success)
                             {

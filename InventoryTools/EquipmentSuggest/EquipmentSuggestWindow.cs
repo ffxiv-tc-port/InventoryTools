@@ -197,7 +197,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
 
     private void DrawGrid()
     {
-        using (var contentChild = ImRaii.Child("Content", new Vector2(0, -44) * ImGui.GetIO().FontGlobalScale, true))
+        using (var contentChild = ImRaii.Child("Content", new Vector2(0, -UiScale.Px(44)), true))
         {
             if (contentChild)
             {
@@ -219,11 +219,11 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
 
     private void DrawTopFilters()
     {
-        using (var topBar = ImRaii.Child("TopBar", new Vector2(0, 70) * ImGui.GetIO().FontGlobalScale, true))
+        using (var topBar = ImRaii.Child("TopBar", new Vector2(0, UiScale.Px(70)), true))
         {
             if (topBar)
             {
-                using (var child = ImRaii.Child("levelField", new Vector2(100, 50) * ImGui.GetIO().FontGlobalScale, false, ImGuiWindowFlags.NoScrollbar))
+                using (var child = ImRaii.Child("levelField", UiScale.Px(100, 50), false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
@@ -235,7 +235,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 {
                     ImGui.SameLine();
                     using (var child = ImRaii.Child("classJobField",
-                               new Vector2(100, 50) * ImGui.GetIO().FontGlobalScale, false,
+                               UiScale.Px(100, 50), false,
                                ImGuiWindowFlags.NoScrollbar))
                     {
                         if (child)
@@ -248,7 +248,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 {
                     ImGui.SameLine();
                     using (var child = ImRaii.Child("classJobField",
-                               new Vector2(100, 50) * ImGui.GetIO().FontGlobalScale, false,
+                               UiScale.Px(100, 50), false,
                                ImGuiWindowFlags.NoScrollbar))
                     {
                         if (child)
@@ -259,7 +259,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 }
 
                 ImGui.SameLine();
-                using (var child = ImRaii.Child("sourceTypeField", new Vector2(150, 50) * ImGui.GetIO().FontGlobalScale, false, ImGuiWindowFlags.NoScrollbar))
+                using (var child = ImRaii.Child("sourceTypeField", UiScale.Px(150, 50), false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
@@ -268,7 +268,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 }
 
                 ImGui.SameLine();
-                using (var child = ImRaii.Child("excludeSourceTypeField", new Vector2(150, 50) * ImGui.GetIO().FontGlobalScale, false, ImGuiWindowFlags.NoScrollbar))
+                using (var child = ImRaii.Child("excludeSourceTypeField", UiScale.Px(150, 50), false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
@@ -277,7 +277,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 }
 
                 ImGui.SameLine();
-                using (var child = ImRaii.Child("statsField", new Vector2(100, 50) * ImGui.GetIO().FontGlobalScale, false, ImGuiWindowFlags.NoScrollbar))
+                using (var child = ImRaii.Child("statsField", UiScale.Px(100, 50), false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
@@ -288,7 +288,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 ImGui.SameLine();
                 var text = _modeSetting.CurrentValue(_configuration) == EquipmentSuggestMode.Tool ? "Use Current Level" : "Use Current Class/Level";
                 var textSize = ImGui.CalcTextSize(text).X + ImGui.GetStyle().ItemSpacing.X * 2;
-                var childSize = new Vector2(textSize, 50) * ImGui.GetIO().FontGlobalScale;
+                var childSize = new Vector2(textSize * ImGui.GetIO().FontGlobalScale, UiScale.Px(50));
                 using (var child = ImRaii.Child("5", childSize, false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
@@ -296,7 +296,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                         var activeCharacter = _characterMonitor.ActiveCharacter;
 
                         using var disabled = ImRaii.Disabled(activeCharacter == null);
-                        ImGui.SetNextItemWidth(400);
+                        ImGui.SetNextItemWidth(UiScale.Px(400));
                         using var color = ImRaii.PushColor(ImGuiCol.Text, new Vector4(0, 0, 0, 0));
                         ImGui.LabelText("5Label", text);
                         color.Pop();
@@ -310,13 +310,13 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 ImGui.SameLine();
                 text = "Auto Select Best Items";
                 textSize = ImGui.CalcTextSize(text).X + ImGui.GetStyle().ItemSpacing.X * 2;
-                childSize = new Vector2(textSize, 50) * ImGui.GetIO().FontGlobalScale;
+                childSize = new Vector2(textSize * ImGui.GetIO().FontGlobalScale, UiScale.Px(50));
                 using (var child = ImRaii.Child("6", childSize, false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
                         var classJob = _classJobField.CurrentValue(_config);
-                        ImGui.SetNextItemWidth(400);
+                        ImGui.SetNextItemWidth(UiScale.Px(400));
                         using var color = ImRaii.PushColor(ImGuiCol.Text, new Vector4(0, 0, 0, 0));
                         ImGui.LabelText("6Label", text);
                         color.Pop();
@@ -343,7 +343,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                     }
                 }
                 ImGui.SameLine();
-                childSize = new Vector2(100, 50) * ImGui.GetIO().FontGlobalScale;
+                childSize = UiScale.Px(100, 50);
                 using (var child = ImRaii.Child("Spin", childSize, false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
@@ -352,7 +352,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                         ImGui.LabelText("SpinLabel", text);
                         if (_equipmentSuggestGrid.Value.IsLoading || _currentTask != null)
                         {
-                            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 5 * ImGui.GetIO().FontGlobalScale);
+                            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + UiScale.Px(5));
                             float nextDot = 3.0f;
                             ImGuiService.SpinnerDots("Loading", ref nextDot, 7, 1);
                         }

@@ -15,6 +15,7 @@ using Dalamud.Bindings.ImGui;
 using InventoryTools.Extensions;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.ItemRenderers;
 
@@ -78,7 +79,7 @@ public class ItemGatheringLeveSourceRenderer : ItemInfoRenderer<ItemGatheringLev
 
                     ImGui.Image(
                         _textureProvider.GetFromGameIcon(new GameIconLookup(item.Icon)).GetWrapOrEmpty().Handle,
-                        new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                        UiScale.Px(18, 18));
                     ImGui.SameLine();
                     ImGui.TextUnformatted($"{item.NameString} x {count}");
                     if (isHQ)
@@ -86,7 +87,7 @@ public class ItemGatheringLeveSourceRenderer : ItemInfoRenderer<ItemGatheringLev
                         ImGui.SameLine();
                         ImGui.Image(
                             _textureProvider.GetPluginImageTexture(_pluginInterface, "hq").GetWrapOrEmpty().Handle,
-                            new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                            UiScale.Px(18, 18));
                     }
                 }
             }

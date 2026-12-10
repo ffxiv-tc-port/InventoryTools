@@ -81,14 +81,14 @@ namespace InventoryTools.Ui
             else
             {
                 if (ImGui.ImageButton(ImGuiService.GetImageTexture("garlandtools").Handle,
-                        new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                        UiScale.Px(32, 32)))
                 {
                     $"https://www.garlandtools.org/db/#eNpc/{_eNpcId}".OpenBrowser();
                 }
                 ImGuiUtil.HoverTooltip("Open in Garland Tools".Loc());
                 ImGui.SameLine();
                 if (ImGui.ImageButton(ImGuiService.GetImageTexture("teamcraft").Handle,
-                        new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                        UiScale.Px(32, 32)))
                 {
                     $"https://ffxivteamcraft.com/db/en/eNpc/{_eNpcId}".OpenBrowser();
                 }
@@ -117,7 +117,7 @@ namespace InventoryTools.Ui
                                 {
                                     var useIcon = ImGuiService.GetIconTexture(item.Item.Icon);
                                     if (ImGui.ImageButton(useIcon.Handle,
-                                            new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale,
+                                            UiScale.Px(32, 32),
                                             new(0, 0), new(1, 1),
                                             0))
                                     {

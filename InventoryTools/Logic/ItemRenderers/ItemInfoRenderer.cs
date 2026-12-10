@@ -17,6 +17,7 @@ using Dalamud.Bindings.ImGui;
 using InventoryTools.Extensions;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+using UiScale = InventoryTools.Ui.UiScale;
 
 
 namespace InventoryTools.Logic.ItemRenderers;
@@ -54,7 +55,7 @@ public abstract class ItemInfoRenderer<T> : IItemInfoRenderer where T : ItemSour
                 var item = ItemSheet.GetRow(itemInfo.ItemId);
                 ImGui.Image(
                     TextureProvider.GetFromGameIcon(new GameIconLookup(item.Icon, itemInfo.IsHighQuality ?? false)).GetWrapOrEmpty().Handle,
-                    new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale
+                    UiScale.Px(18, 18)
                 );
                 ImGui.SameLine();
                 if (itemInfo.Count == null)
@@ -98,7 +99,7 @@ public abstract class ItemInfoRenderer<T> : IItemInfoRenderer where T : ItemSour
                 var item = ItemSheet.GetRow(itemInfo.RowId);
                 ImGui.Image(
                     TextureProvider.GetFromGameIcon(new GameIconLookup(item.Icon)).GetWrapOrEmpty().Handle,
-                    new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale
+                    UiScale.Px(18, 18)
                 );
                 ImGui.SameLine();
                 ImGui.TextUnformatted($"{item.NameString}");

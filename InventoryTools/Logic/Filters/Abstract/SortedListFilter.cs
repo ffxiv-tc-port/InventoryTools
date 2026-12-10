@@ -7,6 +7,7 @@ using OtterGui;
 using Dalamud.Interface.Utility.Raii;
 using InventoryTools.Services;
 using Microsoft.Extensions.Logging;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Filters.Abstract
 {
@@ -120,7 +121,7 @@ namespace InventoryTools.Logic.Filters.Abstract
                         index++;
                         ImGui.TableNextColumn();
                         ImGui.Selectable("", false, ImGuiSelectableFlags.SpanAllColumns,
-                            new Vector2(0, 16) * ImGui.GetIO().FontGlobalScale);
+                            new Vector2(0, UiScale.Px(16)));
                         if (helpText != null)
                         {
                             ImGuiUtil.HoverTooltip(helpText);

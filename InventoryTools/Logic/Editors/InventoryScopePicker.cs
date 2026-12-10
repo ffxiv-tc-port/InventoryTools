@@ -13,6 +13,7 @@ using InventoryTools.Services;
 using InventoryTools.Ui.Widgets;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Editors;
 
@@ -146,13 +147,13 @@ public class InventoryScopePicker
 
         ImGui.SameLine();
         var cursorScreenPos = ImGui.GetCursorScreenPos();
-        if (_editButton.Draw(_imGuiService.LoadImage("edit").GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale))
+        if (_editButton.Draw(_imGuiService.LoadImage("edit").GetWrapOrEmpty().Handle, UiScale.Px(18, 18)))
         {
             ImGui.OpenPopup("scopePopup");
             ImGui.SetNextWindowPos(cursorScreenPos);
         }
 
-        ImGui.SetNextWindowSize(new Vector2(600, 600));
+        ImGui.SetNextWindowSize(UiScale.Px(600, 600));
         using(var combo = ImRaii.Popup("scopePopup", ImGuiWindowFlags.Modal | ImGuiWindowFlags.NoSavedSettings))
         {
             if (combo)
@@ -166,11 +167,11 @@ public class InventoryScopePicker
                     ImGui.TextUnformatted("By providing a set of scopes, you are narrowing down which inventories are displayed.".Loc());
                 }
 
-                using(var child = ImRaii.Child("selected", new Vector2(200, 0) * ImGui.GetIO().FontGlobalScale , true, ImGuiWindowFlags.NoScrollbar))
+                using(var child = ImRaii.Child("selected", new Vector2(UiScale.Px(200), 0) , true, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
-                        using (var main = ImRaii.Child("main", new Vector2(0, -24) * ImGui.GetIO().FontGlobalScale))
+                        using (var main = ImRaii.Child("main", new Vector2(0, -UiScale.Px(24))))
                         {
                             if (main)
                             {
@@ -214,7 +215,7 @@ public class InventoryScopePicker
                             }
                         }
 
-                        using (var commandBar = ImRaii.Child("commandBar", new Vector2(0, 24) * ImGui.GetIO().FontGlobalScale))
+                        using (var commandBar = ImRaii.Child("commandBar", new Vector2(0, UiScale.Px(24))))
                         {
                             if (commandBar)
                             {
@@ -248,7 +249,7 @@ public class InventoryScopePicker
                     {
                         if (child)
                         {
-                            using (var main = ImRaii.Child("main", new Vector2(0, -24) * ImGui.GetIO().FontGlobalScale))
+                            using (var main = ImRaii.Child("main", new Vector2(0, -UiScale.Px(24))))
                             {
                                 if (main)
                                 {
@@ -460,7 +461,7 @@ public class InventoryScopePicker
                                 }
                             }
 
-                            using (var commandBar = ImRaii.Child("commandBar", new Vector2(0, 24) * ImGui.GetIO().FontGlobalScale))
+                            using (var commandBar = ImRaii.Child("commandBar", new Vector2(0, UiScale.Px(24))))
                             {
                                 if (commandBar)
                                 {

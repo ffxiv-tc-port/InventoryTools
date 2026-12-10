@@ -15,6 +15,7 @@ using Dalamud.Bindings.ImGui;
 using InventoryTools.Services;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.ItemRenderers;
 
@@ -77,7 +78,7 @@ public class ItemGCShopSourceRenderer : ItemInfoRenderer<ItemGCShopSource>
     {
         var asSource = AsSource(source);
 
-        ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(asSource.CostItem!.Icon)).GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+        ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(asSource.CostItem!.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(18, 18));
         ImGui.SameLine();
         ImGui.Text("Cost: ?? x ??".Loc(asSource.CostItem.NameString, asSource.GCScripShopItem.Base.CostGCSeals));
         if (asSource.GCScripShopItem.Base.RequiredGrandCompanyRank.IsValid)

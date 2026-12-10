@@ -76,7 +76,7 @@ namespace InventoryTools.Ui
                 ImGui.TextUnformatted("Venture Cost: ".Loc() + RetainerTask.Base.VentureCost);
                 ImGui.TextUnformatted("Average iLvl: ".Loc() + RetainerTask.Base.RequiredItemLevel);
                 ;
-                ImGui.Image(ImGuiService.GetIconTexture(65049).Handle, new Vector2(100, 100) * ImGui.GetIO().FontGlobalScale);
+                ImGui.Image(ImGuiService.GetIconTexture(65049).Handle, UiScale.Px(100, 100));
 
 
                 if (ImGui.CollapsingHeader("Rewards (".Loc() + _drops.Count + ")", ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.CollapsingHeader))
@@ -90,7 +90,7 @@ namespace InventoryTools.Ui
                         var drop = _drops[index];
 
                         if (ImGui.ImageButton(ImGuiService.GetIconTexture(drop.Icon).Handle,
-                                new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale, new(0, 0), new(1, 1), 0))
+                                UiScale.Px(32, 32), new(0, 0), new(1, 1), 0))
                         {
                             MediatorService.Publish(new OpenUintWindowMessage(typeof(ItemWindow), drop.RowId));
                         }

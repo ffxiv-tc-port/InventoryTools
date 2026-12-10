@@ -1402,7 +1402,7 @@ namespace InventoryTools.Ui
                     if (ImGui.CollapsingHeader("General".Loc(),
                             ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.CollapsingHeader))
                     {
-                        ImGui.SetNextItemWidth(100);
+                        ImGui.SetNextItemWidth(UiScale.Px(100));
                         ImGui.LabelText(labelName + "FilterNameLabel", "Name: ".Loc());
                         ImGui.SameLine();
                         ImGui.InputText(labelName + "FilterName", ref filterName, 100);
@@ -1431,7 +1431,7 @@ namespace InventoryTools.Ui
                         }
 
                         var filterType = filterConfiguration.FormattedFilterType;
-                        ImGui.SetNextItemWidth(100);
+                        ImGui.SetNextItemWidth(UiScale.Px(100));
                         ImGui.LabelText(labelName + "FilterTypeLabel", "Filter Type: ".Loc());
                         ImGui.SameLine();
                         ImGui.TextDisabled(filterType);

@@ -118,11 +118,11 @@ namespace InventoryTools.Ui
                 ImGui.TextUnformatted("Item Level Required: ".Loc() + ContentFinderCondition.Base.ItemLevelRequired);
                 ;
                 var itemIcon = ImGuiService.GetIconTexture((int)(ContentFinderCondition.Base.ContentType.ValueNullable?.IconDutyFinder ?? Icons.DutyIcon));
-                ImGui.Image(itemIcon.Handle, new Vector2(100, 100) * ImGui.GetIO().FontGlobalScale);
+                ImGui.Image(itemIcon.Handle, UiScale.Px(100, 100));
 
                 var garlandIcon = ImGuiService.GetImageTexture("garlandtools");
                 if (ImGui.ImageButton(garlandIcon.Handle,
-                        new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                        UiScale.Px(32, 32)))
                 {
                     $"https://www.garlandtools.org/db/#instance/{ContentFinderCondition.Base.Content}".OpenBrowser();
                 }
@@ -152,7 +152,7 @@ namespace InventoryTools.Ui
                                         if (item.Item1 == null) continue;
                                         ImGui.PushID("dbc" + dungeonBoss.RowId + "_" + chest.Key + "_" + index);
                                         if (ImGui.ImageButton(ImGuiService.GetIconTexture(item.Item1.Icon).Handle,
-                                                new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale, new(0, 0),
+                                                UiScale.Px(32, 32), new(0, 0),
                                                 new(1, 1), 0))
                                         {
                                             MediatorService.Publish(new OpenUintWindowMessage(typeof(ItemWindow), item.Item1.RowId));
@@ -207,7 +207,7 @@ namespace InventoryTools.Ui
                                     var item = drops[index];
                                     ImGui.PushID("dbd" + dungeonBoss.RowId + "_" + index);
                                     if (ImGui.ImageButton(ImGuiService.GetIconTexture(item.Icon).Handle,
-                                            new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale, new(0, 0),
+                                            UiScale.Px(32, 32), new(0, 0),
                                             new(1, 1), 0))
                                     {
                                         MediatorService.Publish(new OpenUintWindowMessage(typeof(ItemWindow), item.RowId));
@@ -261,7 +261,7 @@ namespace InventoryTools.Ui
                         ImGui.PushID("Use"+index);
                         var use = uses[index];
                         if (ImGui.ImageButton(ImGuiService.GetIconTexture(use.Icon).Handle,
-                                new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale, new(0, 0), new(1, 1), 0))
+                                UiScale.Px(32, 32), new(0, 0), new(1, 1), 0))
                         {
                             MediatorService.Publish(new OpenUintWindowMessage(typeof(ItemWindow), use.RowId));
                         }
@@ -305,7 +305,7 @@ namespace InventoryTools.Ui
                         var use = uses[index];
 
                         if (ImGui.ImageButton(ImGuiService.GetIconTexture(use.Icon).Handle,
-                                new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale, new(0, 0), new(1, 1), 0))
+                                UiScale.Px(32, 32), new(0, 0), new(1, 1), 0))
                         {
                             MediatorService.Publish(new OpenUintWindowMessage(typeof(ItemWindow), use.RowId));
                         }

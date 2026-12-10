@@ -10,6 +10,7 @@ using Dalamud.Plugin.Services;
 using Dalamud.Bindings.ImGui;
 using InventoryTools.Logic;
 using OtterGui.Raii;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Services;
 
@@ -57,7 +58,7 @@ public class ImGuiTooltipService
             {
                 ImGui.OpenPopup("rMenu");
             }
-            ImGui.SetNextWindowSizeConstraints(new Vector2(200,100), new Vector2(600,600));
+            ImGui.SetNextWindowSizeConstraints(UiScale.Px(200, 100), UiScale.Px(600, 600));
             using (var tooltip = ImRaii.Tooltip())
             {
                 if (tooltip)
@@ -69,7 +70,7 @@ public class ImGuiTooltipService
                     ImGui.PopTextWrapPos();
                     ImGui.SameLine();
                     ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - 32);
-                    ImGui.Image(this._textureProvider.GetFromGameIcon(new(item.Base.Icon)).GetWrapOrEmpty().Handle, new Vector2(32, 32));
+                    ImGui.Image(this._textureProvider.GetFromGameIcon(new(item.Base.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(32, 32));
                     ImGui.TextUnformatted(item.Base.ItemUICategory.Value.Name.ExtractText());
                     ImGui.Separator();
                     if (item.ClassJobCategory != null)

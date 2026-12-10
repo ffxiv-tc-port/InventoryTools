@@ -2190,7 +2190,7 @@ namespace InventoryTools.Ui
             }
             else
             {
-                ImGui.Dummy(new Vector2(20,20));
+                ImGui.Dummy(UiScale.Px(20, 20));
             }
 
             if (ImGui.IsItemHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Right))
@@ -2458,7 +2458,7 @@ namespace InventoryTools.Ui
                     ImGui.SameLine();
                     width -= UiScale.Px(156);
                     ImGui.SetCursorPosX(width);
-                    ImGui.SetNextItemWidth(150);
+                    ImGui.SetNextItemWidth(UiScale.Px(150));
                     var activeCraftList = _listService.GetActiveCraftList();
                     using (var combo = ImRaii.Combo("##ActiveCraftList",activeCraftList != null ? activeCraftList.Name : "None".Loc()))
                     {
@@ -2764,7 +2764,7 @@ namespace InventoryTools.Ui
                     {
                         if (!filterConfiguration.CraftListDefault)
                         {
-                            ImGui.SetNextItemWidth(100);
+                            ImGui.SetNextItemWidth(UiScale.Px(100));
                             ImGui.LabelText(labelName + "FilterNameLabel", "Name: ".Loc());
                             ImGui.SameLine();
                             ImGui.InputText(labelName + "FilterName", ref filterName, 100);
@@ -2799,7 +2799,7 @@ namespace InventoryTools.Ui
                         }
 
                         var filterType = filterConfiguration.FormattedFilterType;
-                        ImGui.SetNextItemWidth(100);
+                        ImGui.SetNextItemWidth(UiScale.Px(100));
                         ImGui.LabelText(labelName + "FilterTypeLabel", "Filter Type: ".Loc());
                         ImGui.SameLine();
                         ImGui.TextDisabled(filterType);

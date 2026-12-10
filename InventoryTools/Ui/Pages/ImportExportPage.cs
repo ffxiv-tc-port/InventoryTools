@@ -104,7 +104,7 @@ namespace InventoryTools.Ui.Pages
             if (ImGui.CollapsingHeader("Import".Loc(), ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.CollapsingHeader))
             {
                 var importData = ImportData;
-                if (ImGui.InputTextMultiline("Paste list here",ref importData, 10000, new Vector2(400, 200) * ImGui.GetIO().FontGlobalScale))
+                if (ImGui.InputTextMultiline("Paste list here",ref importData, 10000, UiScale.Px(400, 200)))
                 {
                     ImportData = importData;
                     ImportFailed = false;

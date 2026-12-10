@@ -69,12 +69,12 @@ public class ConfigurationWizard : GenericWindow
 
     public override void Draw()
     {
-        using (var sideBar = ImRaii.Child("sideBar", new Vector2(150, 0) * ImGui.GetIO().FontGlobalScale, true))
+        using (var sideBar = ImRaii.Child("sideBar", new Vector2(UiScale.Px(150), 0), true))
         {
             if (sideBar)
             {
                 using (var sideBarMenu = ImRaii.Child("sideBarMenu",
-                           new Vector2(150, -120) * ImGui.GetIO().FontGlobalScale, false))
+                           UiScale.Px(150, -120), false))
                 {
                     if (sideBarMenu)
                     {
@@ -96,7 +96,7 @@ public class ConfigurationWizard : GenericWindow
                     }
                 }
                 using (var sideBarImage = ImRaii.Child("sideBarImage",
-                           new Vector2(150, 0) * ImGui.GetIO().FontGlobalScale, false))
+                           new Vector2(UiScale.Px(150), 0), false))
                 {
                     if (sideBarImage)
                     {
@@ -111,7 +111,7 @@ public class ConfigurationWizard : GenericWindow
         {
             if (mainWindow)
             {
-                using (var mainContainer = ImRaii.Child("mainContainer", new Vector2(-1, -80) * ImGui.GetIO().FontGlobalScale, true))
+                using (var mainContainer = ImRaii.Child("mainContainer", new Vector2(-1, -UiScale.Px(80)), true))
                 {
                     if (mainContainer)
                     {

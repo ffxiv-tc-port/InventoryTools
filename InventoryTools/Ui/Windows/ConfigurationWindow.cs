@@ -605,7 +605,7 @@ namespace InventoryTools.Ui
 
         private void DrawSideBar()
         {
-            using (var menuChild = ImRaii.Child("Menu", new Vector2(0, -28) * ImGui.GetIO().FontGlobalScale,
+            using (var menuChild = ImRaii.Child("Menu", new Vector2(0, -UiScale.Px(28)),
                        false, ImGuiWindowFlags.NoSavedSettings))
             {
                 if (menuChild.Success)
@@ -726,7 +726,7 @@ namespace InventoryTools.Ui
                 {
 
                     float height = ImGui.GetWindowSize().Y;
-                    ImGui.SetCursorPosY(height - 24 * ImGui.GetIO().FontGlobalScale);
+                    ImGui.SetCursorPosY(height - UiScale.Px(24));
 
                     if(_addIcon.Draw(ImGuiService.GetIconTexture(66315).Handle, "addFilter"))
                     {
@@ -736,8 +736,8 @@ namespace InventoryTools.Ui
                     _addFilterMenu.Draw();
                     ImGuiUtil.HoverTooltip("Add a new filter".Loc());
 
-                    ImGui.SetCursorPosY(height - 24 * ImGui.GetIO().FontGlobalScale);
-                    ImGui.SetCursorPosX(26 * ImGui.GetIO().FontGlobalScale);
+                    ImGui.SetCursorPosY(height - UiScale.Px(24));
+                    ImGui.SetCursorPosX(UiScale.Px(26));
 
                     if (_lightBulbIcon.Draw(ImGuiService.GetIconTexture(66318).Handle,"addSample"))
                     {
@@ -748,9 +748,9 @@ namespace InventoryTools.Ui
                     ImGuiUtil.HoverTooltip("Add a sample filter".Loc());
 
                     var width = ImGui.GetWindowSize().X;
-                    width -= 24 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(24);
 
-                    ImGui.SetCursorPosY(height - 24 * ImGui.GetIO().FontGlobalScale);
+                    ImGui.SetCursorPosY(height - UiScale.Px(24));
                     ImGui.SetCursorPosX(width);
 
                     if (_menuIcon.Draw(ImGuiService.GetImageTexture("menu").Handle, "openMenu"))
@@ -761,9 +761,9 @@ namespace InventoryTools.Ui
                     _settingsMenu.Draw();
 
 
-                    width -= 26 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(26);
 
-                    ImGui.SetCursorPosY(height - 24 * ImGui.GetIO().FontGlobalScale);
+                    ImGui.SetCursorPosY(height - UiScale.Px(24));
                     ImGui.SetCursorPosX(width);
 
                     if (_wizardStart.Draw(ImGuiService.GetImageTexture("wizard").Handle, "openMenu"))

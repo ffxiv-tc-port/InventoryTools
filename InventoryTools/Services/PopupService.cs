@@ -4,6 +4,7 @@ using System.Numerics;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Bindings.ImGui;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Services;
 
@@ -105,7 +106,7 @@ public class NamePopup : IPopup
             return;
         }
 
-        ImGui.SetNextItemWidth(300 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(UiScale.Px(300));
         if (ImGui.IsWindowAppearing())
         {
             ImGui.SetKeyboardFocusHere();
@@ -177,18 +178,18 @@ public class MultiLineTextPopup : IPopup
         ImGui.TextWrapped(_explanation);
         ImGui.Separator();
 
-        ImGui.SetNextItemWidth(400 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(UiScale.Px(400));
         if (ImGui.IsWindowAppearing())
         {
             ImGui.SetKeyboardFocusHere();
         }
 
 
-        ImGui.InputTextMultiline("##multiline", ref _text, 2048, new System.Numerics.Vector2(400, 150));
+        ImGui.InputTextMultiline("##multiline", ref _text, 2048, UiScale.Px(400, 150));
 
         ImGui.Separator();
 
-        if (ImGui.Button("OK".Loc(), new System.Numerics.Vector2(100, 0)))
+        if (ImGui.Button("OK".Loc(), new System.Numerics.Vector2(UiScale.Px(100), 0)))
         {
             _callback.Invoke((true, _text));
             Finalized?.Invoke(this);
@@ -197,7 +198,7 @@ public class MultiLineTextPopup : IPopup
 
         ImGui.SameLine();
 
-        if (ImGui.Button("Cancel".Loc(), new System.Numerics.Vector2(100, 0)))
+        if (ImGui.Button("Cancel".Loc(), new System.Numerics.Vector2(UiScale.Px(100), 0)))
         {
             _callback.Invoke((false, _text));
             Finalized?.Invoke(this);
@@ -239,14 +240,14 @@ public class ConfirmPopup : IPopup
             _question + "\nThis operation cannot be undone!\n\n");
         ImGui.Separator();
 
-        if (ImGui.Button("OK".Loc(), new Vector2(120, 0) * ImGui.GetIO().FontGlobalScale))
+        if (ImGui.Button("OK".Loc(), new Vector2(UiScale.Px(120), 0)))
         {
             _callback?.Invoke(true);
             ImGui.CloseCurrentPopup();
             Finalized?.Invoke(this);
         }
         ImGui.SameLine();
-        if (ImGui.Button("Cancel".Loc(), new Vector2(120, 0) * ImGui.GetIO().FontGlobalScale))
+        if (ImGui.Button("Cancel".Loc(), new Vector2(UiScale.Px(120), 0)))
         {
             _callback?.Invoke(false);
             ImGui.CloseCurrentPopup();

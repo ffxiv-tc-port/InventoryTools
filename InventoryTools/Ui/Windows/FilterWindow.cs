@@ -179,13 +179,13 @@ namespace InventoryTools.Ui
 
         public unsafe string DrawFilter(FilterTable itemTable, FilterConfiguration filterConfiguration)
         {
-            using (var topBarChild = ImRaii.Child("TopBar", new Vector2(0, 40) * ImGui.GetIO().FontGlobalScale, true,
+            using (var topBarChild = ImRaii.Child("TopBar", new Vector2(0, UiScale.Px(40)), true,
                        ImGuiWindowFlags.NoScrollbar))
             {
                 if (topBarChild.Success)
                 {
                     var highlightItems = itemTable.HighlightItems;
-                    ImGuiService.CenterElement(20 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(20));
                     ImGui.Checkbox("Highlight?".Loc() + "###" + itemTable.Key + "VisibilityCheckbox",
                         ref highlightItems);
                     if (highlightItems != itemTable.HighlightItems)
@@ -197,7 +197,7 @@ namespace InventoryTools.Ui
                     }
 
                     ImGui.SameLine();
-                    ImGuiService.CenterElement(20 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(20));
                     if(_clearIcon.Draw(ImGuiService.GetIconTexture(66308).Handle, "clearSearch"))
                     {
                         itemTable.ClearFilters();
@@ -207,7 +207,7 @@ namespace InventoryTools.Ui
 
                 }
             }
-            using (var contentChild = ImRaii.Child("Content", new Vector2(0, -40) * ImGui.GetIO().FontGlobalScale, true,
+            using (var contentChild = ImRaii.Child("Content", new Vector2(0, -UiScale.Px(40)), true,
                        ImGuiWindowFlags.NoScrollbar))
             {
                 if (contentChild.Success)
@@ -232,7 +232,7 @@ namespace InventoryTools.Ui
             {
                 if (bottomBarChild.Success)
                 {
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if(_marketIcon.Draw(ImGuiService.GetImageTexture("refresh-web").Handle, "refreshMarket"))
                     {
                         var activeCharacter = _characterMonitor.ActiveCharacter;
@@ -247,7 +247,7 @@ namespace InventoryTools.Ui
 
                     ImGuiUtil.HoverTooltip("Refresh Market Prices".Loc());
                     ImGui.SameLine();
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_csvIcon.Draw(ImGuiService.GetImageTexture("export2").Handle, "exportCsv"))
                     {
                         _fileDialogManager.SaveFileDialog("Save to csv", "*.csv", "export.csv", ".csv",
@@ -308,16 +308,16 @@ namespace InventoryTools.Ui
                     }
 
                     var width = ImGui.GetWindowSize().X;
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(30);
                     ImGui.SetCursorPosX(width);
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_menuIcon.Draw(ImGuiService.GetImageTexture("menu").Handle, "openMenu"))
                     {
                     }
                     _settingsMenu.Draw();
 
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    width -= UiScale.Px(30);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     ImGui.SetCursorPosX(width);
                     if (_settingsIcon.Draw(ImGuiService.GetIconTexture(66319).Handle,"openConfig"))
                     {
@@ -327,9 +327,9 @@ namespace InventoryTools.Ui
                     ImGuiUtil.HoverTooltip("Open the configuration window.".Loc());
 
                     ImGui.SetCursorPosY(0);
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(30);
                     ImGui.SetCursorPosX(width);
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_filtersIcon.Draw(ImGuiService.GetImageTexture("filters").Handle, "openFilters"))
                     {
                         MediatorService.Publish(new ToggleGenericWindowMessage(typeof(FiltersWindow)));
@@ -338,9 +338,9 @@ namespace InventoryTools.Ui
                     ImGuiUtil.HoverTooltip("Open the items window.".Loc());
 
                     ImGui.SetCursorPosY(0);
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(30);
                     ImGui.SetCursorPosX(width);
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_craftIcon.Draw(ImGuiService.GetImageTexture("craft").Handle, "openCraft"))
                     {
                         MediatorService.Publish(new ToggleGenericWindowMessage(typeof(CraftsWindow)));

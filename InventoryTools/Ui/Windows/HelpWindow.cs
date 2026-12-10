@@ -37,7 +37,7 @@ namespace InventoryTools.Ui
         public override void Draw()
         {
             using (var sideBarChild =
-                   ImRaii.Child("SideBar", new Vector2(150, -1) * ImGui.GetIO().FontGlobalScale, true))
+                   ImRaii.Child("SideBar", new Vector2(UiScale.Px(150), -1), true))
             {
                 if (sideBarChild.Success)
                 {

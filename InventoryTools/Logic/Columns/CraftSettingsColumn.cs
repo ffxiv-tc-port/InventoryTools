@@ -24,6 +24,7 @@ using Microsoft.Extensions.Logging;
 using ImGuiUtil = OtterGui.ImGuiUtil;
 using InventoryItem = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem;
 using Vector2 = FFXIVClientStructs.FFXIV.Common.Math.Vector2;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Columns;
 
@@ -230,7 +231,7 @@ public class CraftSettingsColumn : IColumn
         if (retainerRetrievalDefault != perItemRetainerRetrieval)
         {
             ImGui.SetCursorPosY(ImGui.GetCursorPosY() + configuration.TableHeight / 2.0f - 9);
-            ImGui.Image(ImGuiService.GetIconTexture(Icons.RetainerIcon).Handle, new Vector2(20, 20) * ImGui.GetIO().FontGlobalScale,
+            ImGui.Image(ImGuiService.GetIconTexture(Icons.RetainerIcon).Handle, UiScale.Px(20, 20),
                 new System.Numerics.Vector2(0, 0), new System.Numerics.Vector2(1, 1),
                 retainerRetrieval == CraftRetainerRetrieval.HqOnly
                     ? new Vector4(0.9f, 0.75f, 0.14f, 1f)
@@ -252,7 +253,7 @@ public class CraftSettingsColumn : IColumn
         else
         {
             ImGui.SetCursorPosY(ImGui.GetCursorPosY() + configuration.TableHeight / 2.0f - 9);
-            ImGui.Image(ImGuiService.GetIconTexture(Icons.RetainerIcon).Handle, new Vector2(20, 20) * ImGui.GetIO().FontGlobalScale,
+            ImGui.Image(ImGuiService.GetIconTexture(Icons.RetainerIcon).Handle, UiScale.Px(20, 20),
                 new System.Numerics.Vector2(0, 0), new System.Numerics.Vector2(1, 1), new Vector4(1f, 1f, 1f, 0.2f));
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.None))
             {
@@ -357,7 +358,7 @@ public class CraftSettingsColumn : IColumn
         }
 
         ImGui.SetCursorPosY(ImGui.GetCursorPosY() + configuration.TableHeight / 2.0f - 9);
-        ImGui.Image(textureHandle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale,
+        ImGui.Image(textureHandle, UiScale.Px(18, 18),
             new System.Numerics.Vector2(0, 0), new System.Numerics.Vector2(1, 1), iconTint);
         if (canBeHq)
         {
@@ -428,7 +429,7 @@ public class CraftSettingsColumn : IColumn
         ImGui.SetCursorPosY(ImGui.GetCursorPosY() + configuration.TableHeight / 2.0f - 9);
         var icon = _craftItemLocalizer.SourceIcon(item);
         ImGui.Image(ImGuiService.GetIconTexture(icon).Handle,
-            new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+            UiScale.Px(18, 18));
         var itemRecipe = item.Recipe;
         if (itemRecipe != null)
         {

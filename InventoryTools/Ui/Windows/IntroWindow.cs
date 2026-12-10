@@ -35,12 +35,12 @@ namespace InventoryTools.Ui
 
         public override void Draw()
         {
-            using (var leftChild = ImRaii.Child("Left", new Vector2(200, 0)))
+            using (var leftChild = ImRaii.Child("Left", new Vector2(UiScale.Px(200), 0)))
             {
                 if (leftChild.Success)
                 {
                     ImGui.SetCursorPosY(40);
-                    ImGui.Image(ImGuiService.GetImageTexture("icon-hor").Handle, new Vector2(200, 200) * ImGui.GetIO().FontGlobalScale);
+                    ImGui.Image(ImGuiService.GetImageTexture("icon-hor").Handle, UiScale.Px(200, 200));
                 }
             }
             ImGui.SameLine();

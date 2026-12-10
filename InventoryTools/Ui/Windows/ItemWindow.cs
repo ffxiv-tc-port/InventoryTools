@@ -320,7 +320,7 @@ namespace InventoryTools.Ui
                 {
                     ImGui.TextUnformatted("Buy from Calamity Salvager: ".Loc() + Item.BuyFromVendorPrice + SeIconChar.Gil.ToIconString());
                 }
-                ImGui.Image(ImGuiService.GetIconTexture(Item.Icon).Handle, new Vector2(100, 100) * ImGui.GetIO().FontGlobalScale);
+                ImGui.Image(ImGuiService.GetIconTexture(Item.Icon).Handle, UiScale.Px(100, 100));
                 if (_tooltipModeSetting.CurrentValue(Configuration) != ImGuiTooltipMode.Never)
                 {
                     _tooltipService.DrawItemTooltip(new SearchResult(Item));
@@ -350,7 +350,7 @@ namespace InventoryTools.Ui
                 // 英文外站按鈕(Garland/Teamcraft/Universalis/GamerEscape/ConsoleGamesWiki)
                 // 依使用者需求自介面移除,只保留灰機wiki;外掛自身資料功能不受影響。
                 if (ImGui.ImageButton(ImGuiService.GetImageTexture("huijiwiki").Handle,
-                        new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                        UiScale.Px(32, 32)))
                 {
                     $"https://ff14.huijiwiki.com/index.php?search={HttpUtility.UrlEncode(Item.NameString)}&ns220=1".OpenBrowser();
                 }
@@ -360,7 +360,7 @@ namespace InventoryTools.Ui
                 {
                     ImGui.SameLine();
                     if (ImGui.ImageButton(ImGuiService.GetIconTexture(66456).Handle,
-                            new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                            UiScale.Px(32, 32)))
                     {
                         var result = _gameInterface.OpenCraftingLog(_itemId);
                         if (!result)
@@ -375,7 +375,7 @@ namespace InventoryTools.Ui
                 {
                     ImGui.SameLine();
                     if (ImGui.ImageButton(ImGuiService.GetIconTexture(60858).Handle,
-                            new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                            UiScale.Px(32, 32)))
                     {
                         ImGui.OpenPopup("AddCraftList" + _itemId);
                     }
@@ -412,7 +412,7 @@ namespace InventoryTools.Ui
                 {
                     ImGui.SameLine();
                     if (ImGui.ImageButton(ImGuiService.GetIconTexture(66457).Handle,
-                            new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                            UiScale.Px(32, 32)))
                     {
                         _gameInterface.OpenGatheringLog(_itemId);
                     }
@@ -421,7 +421,7 @@ namespace InventoryTools.Ui
 
                     ImGui.SameLine();
                     if (ImGui.ImageButton(ImGuiService.GetIconTexture(63900).Handle,
-                            new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                            UiScale.Px(32, 32)))
                     {
                         _commandManager.ProcessCommand("/gather " + Item.NameString);
                     }
@@ -433,7 +433,7 @@ namespace InventoryTools.Ui
                 {
                     ImGui.SameLine();
                     if (ImGui.ImageButton(ImGuiService.GetIconTexture(66457).Handle,
-                            new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                            UiScale.Px(32, 32)))
                     {
                         _gameInterface.OpenFishingLog(_itemId, Item.ObtainedSpearFishing);
                     }
@@ -442,7 +442,7 @@ namespace InventoryTools.Ui
 
                     ImGui.SameLine();
                     if (ImGui.ImageButton(ImGuiService.GetIconTexture(63900).Handle,
-                            new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                            UiScale.Px(32, 32)))
                     {
                         _commandManager.ProcessCommand("/gatherfish " + Item.NameString);
                     }
@@ -501,7 +501,7 @@ namespace InventoryTools.Ui
             }
             if (ImGui.CollapsingHeader("Sources (".Loc() + Item.Sources.Count + ")", ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.CollapsingHeader))
             {
-                var messages = _itemInfoRenderService.DrawItemSourceIcons("Sources", new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale, Item.Sources.ToList());
+                var messages = _itemInfoRenderService.DrawItemSourceIcons("Sources", UiScale.Px(32, 32), Item.Sources.ToList());
                 MediatorService.Publish(messages);
             }
         }
@@ -611,7 +611,7 @@ namespace InventoryTools.Ui
                         {
                             using (ImRaii.PushId(index))
                             {
-                                if (ImGui.ImageButton(ImGuiService.GetIconTexture(item.Icon).Handle, new(32, 32)))
+                                if (ImGui.ImageButton(ImGuiService.GetIconTexture(item.Icon).Handle, UiScale.Px(32, 32)))
                                 {
                                     MediatorService.Publish(new OpenUintWindowMessage(typeof(ItemWindow), item.RowId));
                                 }
@@ -731,7 +731,7 @@ namespace InventoryTools.Ui
                             {
                                 var icon = ImGuiService.GetIconTexture(recipe.ItemResult.Icon);
                                 if (ImGui.ImageButton(icon.Handle,
-                                        new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale, new(0, 0), new(1, 1), 0))
+                                        UiScale.Px(32, 32), new(0, 0), new(1, 1), 0))
                                 {
                                     MediatorService.Publish(new OpenUintWindowMessage(typeof(ItemWindow),
                                         recipe.ItemResult.RowId));
@@ -843,7 +843,7 @@ namespace InventoryTools.Ui
             if (obj.SortedCategory == InventoryCategory.GlamourChest && obj.GlamourId != 0)
             {
                 ImGui.SameLine();
-                ImGui.Image(this.ImGuiService.GetIconTexture(Icons.MannequinIcon).Handle, new Vector2(16,16));
+                ImGui.Image(this.ImGuiService.GetIconTexture(Icons.MannequinIcon).Handle, UiScale.Px(16, 16));
                 if (ImGui.IsItemHovered())
                 {
                     using (var tooltip = ImRaii.Tooltip())
@@ -1114,7 +1114,7 @@ namespace InventoryTools.Ui
 
             if (ImGui.CollapsingHeader("Uses (".Loc() + Item.Uses.Count + ")", ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.CollapsingHeader))
             {
-                var messages = _itemInfoRenderService.DrawItemUseIcons("Uses", new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale, Item.Uses.ToList());
+                var messages = _itemInfoRenderService.DrawItemUseIcons("Uses", UiScale.Px(32, 32), Item.Uses.ToList());
                 MediatorService.Publish(messages);
             }
         }
@@ -1127,13 +1127,13 @@ namespace InventoryTools.Ui
             ImGui.TableNextColumn();
 
             using (var locationScrollChild = ImRaii.Child(territoryType.RowId + "LocationScroll",
-                       new Vector2(ImGui.GetColumnWidth() * ImGui.GetIO().FontGlobalScale,
-                           32 + ImGui.GetStyle().CellPadding.Y) * ImGui.GetIO().FontGlobalScale, false))
+                       new Vector2(ImGui.GetColumnWidth() * ImGui.GetIO().FontGlobalScale * ImGui.GetIO().FontGlobalScale,
+                           UiScale.Px(32) + ImGui.GetStyle().CellPadding.Y * ImGui.GetIO().FontGlobalScale), false))
             {
                 if (locationScrollChild.Success)
                 {
                     var columnWidth = ImGui.GetColumnWidth() - ImGui.GetStyle().ItemSpacing.X;
-                    var itemWidth = (32 + ImGui.GetStyle().ItemSpacing.X) * ImGui.GetIO().FontGlobalScale;
+                    var itemWidth = UiScale.Px(32) + ImGui.GetStyle().ItemSpacing.X * ImGui.GetIO().FontGlobalScale;
                     var maxItems = itemWidth != 0 ? (int)Math.Floor(columnWidth / itemWidth) : 0;
                     maxItems = maxItems == 0 ? 1 : maxItems;
                     maxItems--;
@@ -1147,8 +1147,8 @@ namespace InventoryTools.Ui
                             using (ImRaii.PushId(index))
                             {
                                 if (ImGui.ImageButton(ImGuiService.GetIconTexture(60561).Handle,
-                                        new Vector2(32 * ImGui.GetIO().FontGlobalScale,
-                                            32 * ImGui.GetIO().FontGlobalScale),
+                                        new Vector2(UiScale.Px(32),
+                                            UiScale.Px(32)),
                                         new Vector2(0, 0), new Vector2(1, 1), 0))
                                 {
                                     _chatUtilities.PrintFullMapLink(position,
@@ -1181,7 +1181,7 @@ namespace InventoryTools.Ui
             using (ImRaii.PushId(obj.GetHashCode()))
             {
                 var source = obj.Item;
-                if (ImGui.ImageButton(ImGuiService.GetIconTexture(source.Icon).Handle, new(32, 32)))
+                if (ImGui.ImageButton(ImGuiService.GetIconTexture(source.Icon).Handle, UiScale.Px(32, 32)))
                 {
                     _gameInterface.OpenGatheringLog(_itemId);
                 }

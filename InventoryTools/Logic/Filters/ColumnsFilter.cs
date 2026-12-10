@@ -19,6 +19,7 @@ using InventoryTools.Mediator;
 using InventoryTools.Services;
 using InventoryTools.Services.Interfaces;
 using Microsoft.Extensions.Logging;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Filters
 {
@@ -258,14 +259,14 @@ namespace InventoryTools.Logic.Filters
                                     if (column.Value.DefaultIn.HasFlag(configuration.FilterType))
                                     {
                                         ImGui.SameLine();
-                                        ImGui.Image(ImGuiService.GetIconTexture(Icons.SproutIcon).Handle, new Vector2(16,16));
+                                        ImGui.Image(ImGuiService.GetIconTexture(Icons.SproutIcon).Handle, UiScale.Px(16, 16));
                                         ImGuiUtil.HoverTooltip("Default Column".Loc());
                                     }
 
                                     if (column.Value.IsConfigurable)
                                     {
                                         ImGui.SameLine();
-                                        ImGui.Image(ImGuiService.GetIconTexture(Icons.WrenchIcon).Handle, new Vector2(16,16));
+                                        ImGui.Image(ImGuiService.GetIconTexture(Icons.WrenchIcon).Handle, UiScale.Px(16, 16));
                                         ImGuiUtil.HoverTooltip("Configurable".Loc());
                                     }
 
@@ -338,7 +339,7 @@ namespace InventoryTools.Logic.Filters
                         ImGui.NewLine();
                         ImGui.SetCursorPosX(posX - ImGui.GetStyle().ItemSpacing.X - 40);
                         posX = ImGui.GetCursorPosX();
-                        if (ImGui.Button(_editMode ? "Save" : "Add", new Vector2(40, 20)))
+                        if (ImGui.Button(_editMode ? "Save" : "Add", UiScale.Px(40, 20)))
                         {
                             if (_editMode)
                             {
@@ -370,7 +371,7 @@ namespace InventoryTools.Logic.Filters
                         }
                         ImGui.SameLine();
                         ImGui.SetCursorPosX(posX - ImGui.GetStyle().ItemSpacing.X - 50);
-                        if (ImGui.Button("Cancel".Loc(), new Vector2(50, 20)))
+                        if (ImGui.Button("Cancel".Loc(), UiScale.Px(50, 20)))
                         {
                             _selectedColumnName = "";
                             _selectedColumnKey = "";

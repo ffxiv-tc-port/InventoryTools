@@ -151,13 +151,13 @@ public class PopupMenu
                 _question + "\nThis operation cannot be undone!\n\n".Loc());
             ImGui.Separator();
 
-            if (ImGui.Button("OK".Loc(), new Vector2(120, 0) * ImGui.GetIO().FontGlobalScale))
+            if (ImGui.Button("OK".Loc(), new Vector2(UiScale.Px(120), 0)))
             {
                 _callback?.Invoke(_id, true);
                 ImGui.CloseCurrentPopup();
             }
             ImGui.SameLine();
-            if (ImGui.Button("Cancel".Loc(), new Vector2(120, 0) * ImGui.GetIO().FontGlobalScale))
+            if (ImGui.Button("Cancel".Loc(), new Vector2(UiScale.Px(120), 0)))
             {
                 _callback?.Invoke(_id, false);
                 ImGui.CloseCurrentPopup();

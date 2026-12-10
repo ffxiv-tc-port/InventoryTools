@@ -67,7 +67,7 @@ namespace InventoryTools.Ui
                 ImGui.TextUnformatted("Rank Required: ".Loc() + AirshipExplorationPoint.Base.RankReq);
                 ;
                 var itemIcon = ImGuiService.GetIconTexture(Icons.AirshipIcon);
-                ImGui.Image(itemIcon.Handle, new Vector2(100, 100) * ImGui.GetIO().FontGlobalScale);
+                ImGui.Image(itemIcon.Handle, UiScale.Px(100, 100));
 
 
                 if (ImGui.CollapsingHeader("Rewards (".Loc() + _drops.Count + ")", ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.CollapsingHeader))
@@ -82,7 +82,7 @@ namespace InventoryTools.Ui
 
                         var useIcon = ImGuiService.GetIconTexture(drop.Icon);
                         if (ImGui.ImageButton(useIcon.Handle,
-                                new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale, new(0, 0), new(1, 1), 0))
+                                UiScale.Px(32, 32), new(0, 0), new(1, 1), 0))
                         {
                             MediatorService.Publish(new OpenUintWindowMessage(typeof(ItemWindow), drop.RowId));
                         }

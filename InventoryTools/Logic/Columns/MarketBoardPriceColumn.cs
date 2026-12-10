@@ -13,6 +13,7 @@ using InventoryTools.Logic.Columns.ColumnSettings;
 using InventoryTools.Services;
 using InventoryTools.Ui.Widgets;
 using Microsoft.Extensions.Logging;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Columns
 {
@@ -87,7 +88,7 @@ namespace InventoryTools.Logic.Columns
                 if (activeCharacter != null)
                 {
                     ImGui.SameLine();
-                    ImGui.Image(ImGuiService.GetIconTexture(Icons.MarketboardIcon).Handle, new Vector2(16, 16));
+                    ImGui.Image(ImGuiService.GetIconTexture(Icons.MarketboardIcon).Handle, UiScale.Px(16, 16));
                     if (ImGui.IsItemHovered(ImGuiHoveredFlags.None))
                     {
                         using (var tooltip = ImRaii.Tooltip())

@@ -145,7 +145,7 @@ namespace InventoryTools.Ui.Pages
             }
 
             var messages = new List<MessageBase>();
-            using (var sidebar = ImRaii.Child("charactersBar", new Vector2(160, 0) * ImGui.GetIO().FontGlobalScale, true))
+            using (var sidebar = ImRaii.Child("charactersBar", new Vector2(UiScale.Px(160), 0), true))
             {
                 if (sidebar.Success)
                 {
@@ -182,7 +182,7 @@ namespace InventoryTools.Ui.Pages
                             if (character.Value.ActualClassJob != null)
                             {
                                 var icon = ImGuiService.GetIconTexture(character.Value.Icon);
-                                ImGui.Image(icon.Handle, new Vector2(16, 16) * ImGui.GetIO().FontGlobalScale);
+                                ImGui.Image(icon.Handle, UiScale.Px(16, 16));
                             }
                         }
                     }
@@ -213,7 +213,7 @@ namespace InventoryTools.Ui.Pages
                         {
                             ImGui.SameLine();
                             var icon = ImGuiService.GetIconTexture(freeCompany.Value.Icon);
-                            ImGui.Image(icon.Handle, new Vector2(16,16) * ImGui.GetIO().FontGlobalScale);
+                            ImGui.Image(icon.Handle, UiScale.Px(16, 16));
                         }
                     }
                     ImGui.NewLine();
@@ -244,7 +244,7 @@ namespace InventoryTools.Ui.Pages
                         {
                             ImGui.SameLine();
                             var icon = ImGuiService.GetIconTexture(house.Value.Icon);
-                            ImGui.Image(icon.Handle, new Vector2(16,16) * ImGui.GetIO().FontGlobalScale);
+                            ImGui.Image(icon.Handle, UiScale.Px(16, 16));
                         }
                     }
                     ImGui.NewLine();
@@ -287,7 +287,7 @@ namespace InventoryTools.Ui.Pages
                             {
                                 ImGui.SameLine();
                                 var icon = ImGuiService.GetIconTexture(characterRetainer.Value.Icon);
-                                ImGui.Image(icon.Handle, new Vector2(16,16) * ImGui.GetIO().FontGlobalScale);
+                                ImGui.Image(icon.Handle, UiScale.Px(16, 16));
                             }
                         }
                         ImGui.NewLine();
@@ -323,7 +323,7 @@ namespace InventoryTools.Ui.Pages
                             {
                                 ImGui.SameLine();
                                 var icon = ImGuiService.GetIconTexture(characterRetainer.Value.Icon);
-                                ImGui.Image(icon.Handle, new Vector2(16, 16) * ImGui.GetIO().FontGlobalScale);
+                                ImGui.Image(icon.Handle, UiScale.Px(16, 16));
                             }
                         }
 
@@ -373,7 +373,7 @@ namespace InventoryTools.Ui.Pages
                             {
                                 ImGui.SameLine();
                                 var icon = ImGuiService.GetIconTexture((uint)character.Icon);
-                                ImGui.Image(icon.Handle, new Vector2(16,16) * ImGui.GetIO().FontGlobalScale);
+                                ImGui.Image(icon.Handle, UiScale.Px(16, 16));
                             }
 
                             ImGui.SameLine();

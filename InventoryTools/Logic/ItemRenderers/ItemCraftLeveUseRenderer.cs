@@ -12,6 +12,7 @@ using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Dalamud.Bindings.ImGui;
 using InventoryTools.Extensions;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.ItemRenderers;
 
@@ -64,7 +65,7 @@ public class ItemCraftLeveUseRenderer : ItemInfoRenderer<ItemCraftLeveUse>
 
                 ImGui.Image(
                     _textureProvider.GetFromGameIcon(new GameIconLookup(item.Icon)).GetWrapOrEmpty().Handle,
-                    new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                    UiScale.Px(18, 18));
                 ImGui.SameLine();
                 ImGui.TextUnformatted($"{item.NameString} x {count}");
             }
@@ -95,7 +96,7 @@ public class ItemCraftLeveUseRenderer : ItemInfoRenderer<ItemCraftLeveUse>
 
                     ImGui.Image(
                         _textureProvider.GetFromGameIcon(new GameIconLookup(item.Icon)).GetWrapOrEmpty().Handle,
-                        new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                        UiScale.Px(18, 18));
                     ImGui.SameLine();
                     ImGui.TextUnformatted($"{item.NameString} x {count}");
                     if (isHQ)
@@ -103,7 +104,7 @@ public class ItemCraftLeveUseRenderer : ItemInfoRenderer<ItemCraftLeveUse>
                         ImGui.SameLine();
                         ImGui.Image(
                             _textureProvider.GetPluginImageTexture(_pluginInterface, "hq").GetWrapOrEmpty().Handle,
-                            new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                            UiScale.Px(18, 18));
                     }
                 }
             }

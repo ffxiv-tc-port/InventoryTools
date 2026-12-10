@@ -4,6 +4,7 @@ using AllaganLib.Shared.Time;
 using DalaMock.Host.Mediator;
 using Dalamud.Interface.Textures;
 using Lumina.Extensions;
+using UiScale = InventoryTools.Ui.UiScale;
 
 
 namespace InventoryTools.Logic.Columns;
@@ -67,7 +68,7 @@ public class UptimeColumn : TimeIntervalColumn
 
                 ImGui.SameLine();
                 var wrap = ImGuiService.TextureProvider.GetFromGameIcon(new GameIconLookup(66317)).GetWrapOrEmpty();
-                ImGui.Image(wrap.Handle, new(16, 16));
+                ImGui.Image(wrap.Handle, UiScale.Px(16, 16));
 
                 if (ImGui.IsItemHovered())
                 {

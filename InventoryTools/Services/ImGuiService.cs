@@ -12,6 +12,7 @@ using Dalamud.Bindings.ImGui;
 using TcUiKit;
 using InventoryTools.Extensions;
 using InventoryTools.Logic;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Services;
 
@@ -219,8 +220,7 @@ public class ImGuiService : AllaganLib.Interface.Services.ImGuiService
             {
                 var sourceIcon = LoadImage(imagePath);
                 ImGui.Image(sourceIcon.GetWrapOrEmpty().Handle, imageSize ??
-                                                                     new Vector2(200, 200) *
-                                                                     ImGui.GetIO().FontGlobalScale);
+                                                                     UiScale.Px(200, 200));
             }
         }
     }
@@ -247,8 +247,7 @@ public class ImGuiService : AllaganLib.Interface.Services.ImGuiService
             {
                 var sourceIcon = LoadImage(imagePath);
                 ImGui.Image(sourceIcon.GetWrapOrEmpty().Handle, imageSize ??
-                                                                     new Vector2(200, 200) *
-                                                                     ImGui.GetIO().FontGlobalScale);
+                                                                     UiScale.Px(200, 200));
             }
         }
     }

@@ -456,7 +456,7 @@ public class ItemInfoRenderService : IDisposable
                     ImGui.Separator();
                     foreach (var item in items)
                     {
-                        this._imGuiService.DrawIcon(item.ItemRow.Icon, new Vector2(16, 16));
+                        this._imGuiService.DrawIcon(item.ItemRow.Icon, UiScale.Px(16, 16));
                         if (ImGui.IsItemHovered())
                         {
                             this._tooltipService.DrawItemTooltip(new SearchResult(item));
@@ -476,7 +476,7 @@ public class ItemInfoRenderService : IDisposable
                         ImGui.Separator();
                         foreach (var item in costItems)
                         {
-                            this._imGuiService.DrawIcon(item.ItemRow.Icon, new Vector2(16, 16));
+                            this._imGuiService.DrawIcon(item.ItemRow.Icon, UiScale.Px(16, 16));
                             if (ImGui.IsItemHovered())
                             {
                                 this._tooltipService.DrawItemTooltip(new SearchResult(item));
@@ -498,7 +498,7 @@ public class ItemInfoRenderService : IDisposable
                         ImGui.Separator();
                         foreach (var item in costItems)
                         {
-                            this._imGuiService.DrawIcon(item.ItemRow.Icon, new Vector2(16, 16));
+                            this._imGuiService.DrawIcon(item.ItemRow.Icon, UiScale.Px(16, 16));
                             if (ImGui.IsItemHovered())
                             {
                                 this._tooltipService.DrawItemTooltip(new SearchResult(item));
@@ -519,7 +519,7 @@ public class ItemInfoRenderService : IDisposable
                         ImGui.Separator();
                         foreach (var item in items)
                         {
-                            this._imGuiService.DrawIcon(item.ItemRow.Icon, new Vector2(16, 16));
+                            this._imGuiService.DrawIcon(item.ItemRow.Icon, UiScale.Px(16, 16));
                             if (ImGui.IsItemHovered())
                             {
                                 this._tooltipService.DrawItemTooltip(new SearchResult(item));
@@ -609,7 +609,7 @@ public class ItemInfoRenderService : IDisposable
                             ImGui.Separator();
                             foreach (var item in items)
                             {
-                                this._imGuiService.DrawIcon(item.ItemRow.Icon, new Vector2(16, 16));
+                                this._imGuiService.DrawIcon(item.ItemRow.Icon, UiScale.Px(16, 16));
                                 if (ImGui.IsItemHovered())
                                 {
                                     this._tooltipService.DrawItemTooltip(new SearchResult(item));
@@ -630,7 +630,7 @@ public class ItemInfoRenderService : IDisposable
                                 ImGui.Separator();
                                 foreach (var item in costItems)
                                 {
-                                    this._imGuiService.DrawIcon(item.ItemRow.Icon, new Vector2(16, 16));
+                                    this._imGuiService.DrawIcon(item.ItemRow.Icon, UiScale.Px(16, 16));
                                     if (ImGui.IsItemHovered())
                                     {
                                         this._tooltipService.DrawItemTooltip(new SearchResult(item.ItemRow));
@@ -653,7 +653,7 @@ public class ItemInfoRenderService : IDisposable
                                 ImGui.Separator();
                                 foreach (var item in costItems)
                                 {
-                                    this._imGuiService.DrawIcon(item.ItemRow.Icon, new Vector2(16, 16));
+                                    this._imGuiService.DrawIcon(item.ItemRow.Icon, UiScale.Px(16, 16));
                                     if (ImGui.IsItemHovered())
                                     {
                                         this._tooltipService.DrawItemTooltip(new SearchResult(item.ItemRow));
@@ -679,7 +679,7 @@ public class ItemInfoRenderService : IDisposable
                                 ImGui.Separator();
                                 foreach (var item in items)
                                 {
-                                    this._imGuiService.DrawIcon(item.ItemRow.Icon, new Vector2(16, 16));
+                                    this._imGuiService.DrawIcon(item.ItemRow.Icon, UiScale.Px(16, 16));
                                     if (ImGui.IsItemHovered())
                                     {
                                         this._tooltipService.DrawItemTooltip(new SearchResult(item));
@@ -735,7 +735,7 @@ public class ItemInfoRenderService : IDisposable
         if ((hasTooltip || hasGroupedTooltip) && ImGui.IsItemHovered())
         {
             _inTooltip = true;
-            ImGui.SetNextWindowSizeConstraints( new System.Numerics.Vector2(250, -1), new System.Numerics.Vector2(1000,1000));
+            ImGui.SetNextWindowSizeConstraints( new System.Numerics.Vector2(UiScale.Px(250), -1), UiScale.Px(1000, 1000));
             using var tt = ImRaii.Tooltip();
             if (tt.Success)
             {

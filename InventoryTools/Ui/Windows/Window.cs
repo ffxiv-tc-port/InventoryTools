@@ -37,6 +37,26 @@ namespace InventoryTools.Ui
             RespectCloseHotkey = !Configuration.DoesWindowIgnoreEscape(this.GetType());
         }
 
+        public override void PreDraw()
+        {
+            base.PreDraw();
+            // 建構子裡沒有繪製中的字型，所以每幀依字級換算；Window 在 PreDraw 之後才套用這兩個值。
+            var factor = UiScale.WindowSizeFactor();
+            if (MinSize != null && MaxSize != null)
+            {
+                SizeConstraints = new WindowSizeConstraints()
+                {
+                    MinimumSize = MinSize.Value * factor,
+                    MaximumSize = MaxSize.Value * factor
+                };
+            }
+
+            if (DefaultSize != null && Size != null)
+            {
+                Size = DefaultSize.Value * factor;
+            }
+        }
+
         public override void OnOpen()
         {
             Opened?.Invoke(this);

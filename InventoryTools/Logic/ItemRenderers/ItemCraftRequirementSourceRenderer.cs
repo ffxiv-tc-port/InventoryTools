@@ -46,7 +46,7 @@ public class ItemCraftRequirementSourceRenderer : ItemInfoRenderer<ItemCraftRequ
         ImGui.TextUnformatted("Ingredient of Craft Recipe:".Loc());
         using (ImRaii.PushIndent())
         {
-            ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(asSource.Item.Icon)).GetWrapOrEmpty().Handle, new Vector2(16,16));
+            ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(asSource.Item.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(16, 16));
             ImGui.SameLine();
             ImGui.TextUnformatted(GetName(source));
         }
@@ -61,7 +61,7 @@ public class ItemCraftRequirementSourceRenderer : ItemInfoRenderer<ItemCraftRequ
         {
             foreach (var row in asSource)
             {
-                ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(row.Item.Icon)).GetWrapOrEmpty().Handle, new Vector2(16,16));
+                ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(row.Item.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(16, 16));
                 ImGui.SameLine();
                 ImGui.TextUnformatted(GetName(row));
             }

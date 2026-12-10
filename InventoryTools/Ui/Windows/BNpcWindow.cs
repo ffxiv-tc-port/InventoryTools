@@ -87,7 +87,7 @@ namespace InventoryTools.Ui
                 if (garlandId != null)
                 {
                     if (ImGui.ImageButton(ImGuiService.GetImageTexture("garlandtools").Handle,
-                            new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                            UiScale.Px(32, 32)))
                     {
                         $"https://www.garlandtools.org/db/#mob/{garlandId}".OpenBrowser();
                     }
@@ -97,7 +97,7 @@ namespace InventoryTools.Ui
                 }
 
                 if (ImGui.ImageButton(ImGuiService.GetImageTexture("teamcraft").Handle,
-                        new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale))
+                        UiScale.Px(32, 32)))
                 {
                     $"https://ffxivteamcraft.com/db/en/mob/{_bNpcId}".OpenBrowser();
                 }
@@ -120,7 +120,7 @@ namespace InventoryTools.Ui
                         {
                             var useIcon = ImGuiService.GetIconTexture(drop.Item.Value.Icon);
                             if (ImGui.ImageButton(useIcon.Handle,
-                                    new Vector2(32, 32) * ImGui.GetIO().FontGlobalScale,
+                                    UiScale.Px(32, 32),
                                     new(0, 0), new(1, 1),
                                     0))
                             {
@@ -176,7 +176,7 @@ namespace InventoryTools.Ui
                         if (territory != null)
                         {
                             if (ImGui.ImageButton(ImGuiService.GetIconTexture(60561).Handle,
-                                    new Vector2(32 * ImGui.GetIO().FontGlobalScale,32 * ImGui.GetIO().FontGlobalScale), new Vector2(0, 0),
+                                    new Vector2(UiScale.Px(32),UiScale.Px(32)), new Vector2(0, 0),
                                     new Vector2(1, 1), 0))
                             {
                                 _chatUtilities.PrintFullMapLink(

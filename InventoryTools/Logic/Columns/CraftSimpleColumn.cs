@@ -15,6 +15,7 @@ using InventoryTools.Services;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
 using Microsoft.Extensions.Logging;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Columns
 {
@@ -51,7 +52,7 @@ namespace InventoryTools.Logic.Columns
             {
                 ImGui.SameLine();
                 ImGui.SetCursorPosY(ImGui.GetCursorPosY() + configuration.TableHeight / 2.0f - 9);
-                ImGui.Image(ImGuiService.GetIconTexture(Icons.RedXIcon).Handle, new Vector2(20, 20) * ImGui.GetIO().FontGlobalScale,
+                ImGui.Image(ImGuiService.GetIconTexture(Icons.RedXIcon).Handle, UiScale.Px(20, 20),
                     new System.Numerics.Vector2(0, 0), new System.Numerics.Vector2(1, 1));
                 if (ImGui.IsItemHovered())
                 {
@@ -86,7 +87,7 @@ namespace InventoryTools.Logic.Columns
                             if (searchResult.CraftItem.MarketUnitPrice != 0 && searchResult.CraftItem.MarketUnitPrice < searchResult.Item.BuyFromVendorPrice)
                             {
                                 ImGui.SameLine();
-                                ImGui.Image(ImGuiService.GetIconTexture(Icons.QuestionMarkIcon).Handle, new Vector2(16, 16));
+                                ImGui.Image(ImGuiService.GetIconTexture(Icons.QuestionMarkIcon).Handle, UiScale.Px(16, 16));
                                 OtterGui.ImGuiUtil.HoverTooltip(
                                     SharedText.MarketCheaperThanVendor.Loc());
                             }
@@ -102,7 +103,7 @@ namespace InventoryTools.Logic.Columns
                 if (craftPrices != null && craftPrices.Count != 0)
                 {
                     ImGui.SameLine();
-                    ImGui.Image(ImGuiService.GetIconTexture(Icons.MarketboardIcon).Handle, new Vector2(16,16));
+                    ImGui.Image(ImGuiService.GetIconTexture(Icons.MarketboardIcon).Handle, UiScale.Px(16, 16));
                     if (ImGui.IsItemHovered(ImGuiHoveredFlags.None))
                     {
                         using (var tooltip = ImRaii.Tooltip())

@@ -14,6 +14,7 @@ using Dalamud.Plugin.Services;
 using Dalamud.Bindings.ImGui;
 using InventoryTools.Extensions;
 using InventoryTools.Services;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.ItemRenderers;
 
@@ -76,14 +77,14 @@ public class ItemSpecialShopSourceRenderer : ItemInfoRenderer<ItemSpecialShopSou
                 var itemName = reward.Item.NameString;
                 var count = reward.Count;
                 var costString = $"{itemName} x {count}";
-                ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(reward.Item.Icon)).GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(reward.Item.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(18, 18));
                 ImGui.SameLine();
                 ImGui.Text(costString);
                 if (reward.IsHq == true)
                 {
                     ImGui.SameLine();
                     ImGui.Image(_textureProvider.GetPluginImageTexture(_pluginInterface, "hq").GetWrapOrEmpty().Handle,
-                        new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                        UiScale.Px(18, 18));
                 }
             }
         }
@@ -95,14 +96,14 @@ public class ItemSpecialShopSourceRenderer : ItemInfoRenderer<ItemSpecialShopSou
                 var itemName = cost.Item.NameString;
                 var count = cost.Count;
                 var costString = $"{itemName} x {count}";
-                ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(cost.Item.Icon)).GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(cost.Item.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(18, 18));
                 ImGui.SameLine();
                 ImGui.Text(costString);
                 if (cost.IsHq == true)
                 {
                     ImGui.SameLine();
                     ImGui.Image(_textureProvider.GetPluginImageTexture(_pluginInterface, "hq").GetWrapOrEmpty().Handle,
-                        new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                        UiScale.Px(18, 18));
                 }
             }
         }

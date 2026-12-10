@@ -17,6 +17,7 @@ using InventoryTools.Logic.Columns.Abstract;
 using InventoryTools.Mediator;
 using InventoryTools.Services;
 using ImGuiTable = Dalamud.Interface.Utility.ImGuiTable;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Columns.Buttons;
 
@@ -161,7 +162,7 @@ public class CraftBuyColumn : ButtonColumn
             }
 
             ImGui.SameLine(0, 0);
-            if (ImGuiP.ArrowButtonEx("select##" + rowIndex, ImGuiDir.Down, new Vector2(24,24)))
+            if (ImGuiP.ArrowButtonEx("select##" + rowIndex, ImGuiDir.Down, UiScale.Px(24, 24)))
             {
                 ImGui.OpenPopup("buyLocations" + rowIndex);
             }
@@ -170,7 +171,7 @@ public class CraftBuyColumn : ButtonColumn
             {
                 if (popup.Success)
                 {
-                    using (var scroller = ImRaii.Child("buyLocationsScroll" + rowIndex, new(400, 200)))
+                    using (var scroller = ImRaii.Child("buyLocationsScroll" + rowIndex, UiScale.Px(400, 200)))
                     {
                         if (scroller.Success)
                         {

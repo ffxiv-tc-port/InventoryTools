@@ -14,6 +14,7 @@ using Lumina.Excel.Sheets;
 using Microsoft.Extensions.Logging;
 using OtterGui;
 using OtterGui.Raii;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Columns;
 
@@ -62,7 +63,7 @@ public class CraftMarketPriceColumn : GilColumn
                     if (searchResult.CraftItem.MarketUnitPrice != 0 && searchResult.CraftItem.MarketUnitPrice < searchResult.Item.BuyFromVendorPrice)
                     {
                         ImGui.SameLine();
-                        ImGui.Image(ImGuiService.GetIconTexture(Icons.QuestionMarkIcon).Handle, new Vector2(16, 16));
+                        ImGui.Image(ImGuiService.GetIconTexture(Icons.QuestionMarkIcon).Handle, UiScale.Px(16, 16));
                         ImGuiUtil.HoverTooltip(
                             SharedText.MarketCheaperThanVendor.Loc());
                     }
@@ -78,7 +79,7 @@ public class CraftMarketPriceColumn : GilColumn
         if (craftPrices != null && craftPrices.Count != 0)
         {
             ImGui.SameLine();
-            ImGui.Image(ImGuiService.GetIconTexture(Icons.MarketboardIcon).Handle, new Vector2(16,16));
+            ImGui.Image(ImGuiService.GetIconTexture(Icons.MarketboardIcon).Handle, UiScale.Px(16, 16));
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.None))
             {
                 using (var tooltip = ImRaii.Tooltip())

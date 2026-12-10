@@ -12,6 +12,7 @@ using InventoryTools.Logic.Columns.ColumnSettings;
 using InventoryTools.Services;
 using InventoryTools.Ui.Widgets;
 using Microsoft.Extensions.Logging;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Columns
 {
@@ -88,9 +89,9 @@ namespace InventoryTools.Logic.Columns
             {
                 ImGui.NewLine();
                 ImGui.Separator();
-                ImGui.SetNextItemWidth(220);
+                ImGui.SetNextItemWidth(UiScale.Px(220));
                 ImGui.LabelText("##" + configuration.Key + "Search", "Characters to search in:".Loc());
-                ImGui.SetNextItemWidth(250);
+                ImGui.SetNextItemWidth(UiScale.Px(250));
                 ImGui.SameLine();
                 _scopePickerColumnSetting.Draw(columnConfiguration,
                     "This lets you set which characters you want to generate a total based off.");
