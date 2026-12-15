@@ -19,7 +19,7 @@ public class TooltipDisplayUnlockCharacterSetting : MultipleChoiceSetting<ulong>
     public override List<ulong> DefaultValue { get; set; } = new();
     public override List<ulong> CurrentValue(InventoryToolsConfiguration configuration)
     {
-        return configuration.TooltipDisplayUnlockCharacters ?? DefaultValue;
+        return configuration.TooltipDisplayUnlockCharacters ?? new List<ulong>();
     }
 
     public override void UpdateFilterConfiguration(InventoryToolsConfiguration configuration, List<ulong> newValue)
@@ -28,8 +28,8 @@ public class TooltipDisplayUnlockCharacterSetting : MultipleChoiceSetting<ulong>
     }
 
     public override string Key { get; set; } = "TooltipDisplayUnlockCharacter";
-    public override string Name { get; set; } = "Add Item Unlock Status (Characters)";
-    public override string HelpText { get; set; } = "When showing the unlock status on items, these characters will be displayed. Leave empty to display all characters.";
+    public override string Name { get; set; } = "Add Item Unlock Status (Characters)".Loc();
+    public override string HelpText { get; set; } = "When showing the unlock status on items, these characters will be displayed. Leave empty to display all characters.".Loc();
     public override SettingCategory SettingCategory { get; set; } = SettingCategory.ToolTips;
     public override SettingSubCategory SettingSubCategory { get; } = SettingSubCategory.ItemUnlockStatus;
     public override string Version { get; } = "1.11.0.4";

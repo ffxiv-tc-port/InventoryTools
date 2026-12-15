@@ -14,6 +14,7 @@ using Dalamud.Plugin.Services;
 using Dalamud.Bindings.ImGui;
 using InventoryTools.Extensions;
 using InventoryTools.Services;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.ItemRenderers;
 
@@ -49,8 +50,8 @@ public class ItemAnimaShopSourceRenderer : ItemInfoRenderer<ItemAnimaShopSource>
 
     public override RendererType RendererType => RendererType.Source;
     public override ItemInfoType Type => ItemInfoType.AnimaShop;
-    public override string SingularName => "Anima Shop";
-    public override string PluralName => "Anima Shops";
+    public override string SingularName => "Anima Shop".Loc();
+    public override string PluralName => "Anima Shops".Loc();
     public override string HelpText => "Can the item be purchased from a anima currency shop?";
     public override bool ShouldGroup => true;
 
@@ -68,7 +69,7 @@ public class ItemAnimaShopSourceRenderer : ItemInfoRenderer<ItemAnimaShopSource>
 
         ImGui.Text($"Shop: {asSource.Shop.Name}");
 
-        ImGui.Text("Rewards:");
+        ImGui.Text("Rewards:".Loc());
         using (ImRaii.PushIndent())
         {
             foreach (var reward in asSource.ShopListing.Rewards)
@@ -76,18 +77,18 @@ public class ItemAnimaShopSourceRenderer : ItemInfoRenderer<ItemAnimaShopSource>
                 var itemName = reward.Item.NameString;
                 var count = reward.Count;
                 var costString = $"{itemName} x {count}";
-                ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(reward.Item.Icon)).GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(reward.Item.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(18, 18));
                 ImGui.SameLine();
                 ImGui.Text(costString);
                 if (reward.IsHq == true)
                 {
                     ImGui.SameLine();
                     ImGui.Image(_textureProvider.GetPluginImageTexture(_pluginInterface, "hq").GetWrapOrEmpty().Handle,
-                        new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                        UiScale.Px(18, 18));
                 }
             }
         }
-        ImGui.Text("Costs:");
+        ImGui.Text("Costs:".Loc());
         using (ImRaii.PushIndent())
         {
             foreach (var cost in asSource.ShopListing.Costs)
@@ -95,14 +96,14 @@ public class ItemAnimaShopSourceRenderer : ItemInfoRenderer<ItemAnimaShopSource>
                 var itemName = cost.Item.NameString;
                 var count = cost.Count;
                 var costString = $"{itemName} x {count}";
-                ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(cost.Item.Icon)).GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(cost.Item.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(18, 18));
                 ImGui.SameLine();
                 ImGui.Text(costString);
                 if (cost.IsHq == true)
                 {
                     ImGui.SameLine();
                     ImGui.Image(_textureProvider.GetPluginImageTexture(_pluginInterface, "hq").GetWrapOrEmpty().Handle,
-                        new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+                        UiScale.Px(18, 18));
                 }
             }
         }

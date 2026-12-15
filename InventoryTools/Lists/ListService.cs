@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CriticalCommonLib.Helpers;
 using CriticalCommonLib.Models;
 using CriticalCommonLib.Services;
 using CriticalCommonLib.Services.Mediator;
@@ -37,6 +38,7 @@ namespace InventoryTools.Lists
         private readonly FilterConfiguration.Factory _filterConfigFactory;
         private readonly Func<Type, IColumn> _columnTypeFactory;
         private ConcurrentDictionary<string, FilterConfiguration> _lists;
+        private readonly ReusableDictionaryEnumerator<string, FilterConfiguration> _updateEnumerator = new();
 
         public ListService(ILogger<ListService> logger, MediatorService mediatorService,
             ICharacterMonitor characterMonitor, IInventoryMonitor inventoryMonitor, HostedInventoryHistory history,
@@ -180,8 +182,10 @@ namespace InventoryTools.Lists
 
         private void OnUpdate(IFramework framework)
         {
-            foreach (var filter in _lists)
+            var lists = _updateEnumerator.Begin(_lists);
+            while (lists.MoveNext())
             {
+                var filter = lists.Current;
                 if (filter.Value.ConfigurationDirty)
                 {
                     filter.Value.ConfigurationDirty = false;
@@ -911,13 +915,14 @@ namespace InventoryTools.Lists
                     ResetFilter(toReset, defaultConfiguration);
                     return;
                 }
+                var source = DetachedCopy(defaultConfiguration);
                 configuration.CraftColumns = new List<ColumnConfiguration>();
                 configuration.Columns = new List<ColumnConfiguration>();
                 foreach (var filter in toReset)
                 {
                     if (filter.AvailableIn.HasFlag(FilterType.CraftFilter))
                     {
-                        filter.ResetFilter(defaultConfiguration, configuration);
+                        filter.ResetFilter(source, configuration);
                     }
                 }
             }
@@ -925,15 +930,24 @@ namespace InventoryTools.Lists
 
         public void ResetFilter(IEnumerable<IFilter> toReset, FilterConfiguration configuration, FilterConfiguration existingConfiguration)
         {
+            var source = DetachedCopy(existingConfiguration);
             configuration.CraftColumns = new List<ColumnConfiguration>();
             configuration.Columns = new List<ColumnConfiguration>();
             foreach (var filter in toReset)
             {
                 if (filter.AvailableIn.HasFlag(FilterType.CraftFilter))
                 {
-                    filter.ResetFilter(existingConfiguration, configuration);
+                    filter.ResetFilter(source, configuration);
                 }
             }
+        }
+
+        // 欄位與庫存範圍是可變物件，逐項搬設定只搬參照；先拆出一份，兩張清單才不會之後改一張、另一張跟著變。
+        private FilterConfiguration DetachedCopy(FilterConfiguration configuration)
+        {
+            var copy = _filterConfigFactory.Invoke();
+            copy.CopyFrom(configuration);
+            return copy;
         }
 
         public event IListService.ListAddedDelegate? ListAdded;

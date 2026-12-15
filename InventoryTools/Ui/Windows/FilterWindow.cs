@@ -58,26 +58,26 @@ namespace InventoryTools.Ui
             else
             {
                 Key = "filter_invalid";
-                WindowName = "Invalid List";
+                WindowName = "Invalid List".Loc();
             }
 
             _settingsMenu = new PopupMenu("configMenu", PopupMenu.PopupMenuButtons.All,
                 new List<PopupMenu.IPopupMenuItem>()
                 {
-                    new PopupMenu.PopupMenuItemSelectable("Mob Window", "mobs", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(BNpcsWindow))),
-                        "Open the mobs window."),
-                    new PopupMenu.PopupMenuItemSelectable("Npcs Window", "npcs", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(ENpcsWindow))),
-                        "Open the npcs window."),
-                    new PopupMenu.PopupMenuItemSelectable("Duties Window", "duties", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(DutiesWindow))),
-                        "Open the duties window."),
-                    new PopupMenu.PopupMenuItemSelectable("Airships Window", "airships", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(AirshipsWindow))),
-                        "Open the airships window."),
-                    new PopupMenu.PopupMenuItemSelectable("Submarines Window", "submarines", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(SubmarinesWindow))),
-                        "Open the submarines window."),
-                    new PopupMenu.PopupMenuItemSelectable("Retainer Ventures Window", "ventures",_ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(RetainerTasksWindow))),
-                        "Open the retainer ventures window."),
+                    new PopupMenu.PopupMenuItemSelectable("Mob Window".Loc(), "mobs", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(BNpcsWindow))),
+                        "Open the mobs window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Npcs Window".Loc(), "npcs", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(ENpcsWindow))),
+                        "Open the npcs window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Duties Window".Loc(), "duties", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(DutiesWindow))),
+                        "Open the duties window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Airships Window".Loc(), "airships", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(AirshipsWindow))),
+                        "Open the airships window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Submarines Window".Loc(), "submarines", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(SubmarinesWindow))),
+                        "Open the submarines window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Retainer Ventures Window".Loc(), "ventures",_ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(RetainerTasksWindow))),
+                        "Open the retainer ventures window.".Loc()),
                     new PopupMenu.PopupMenuItemSeparator(),
-                    new PopupMenu.PopupMenuItemSelectable("Help", "help", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(HelpWindow))), "Open the help window."),
+                    new PopupMenu.PopupMenuItemSelectable("Help".Loc(), "help", _ => MediatorService.Publish(new OpenGenericWindowMessage(typeof(HelpWindow))), "Open the help window.".Loc()),
                 });
         }
 
@@ -103,7 +103,7 @@ namespace InventoryTools.Ui
             _listService.GetListByKey(_filterKey);
 
         public override string GenericKey { get; } = "filter";
-        public override string GenericName { get; } = "Filter";
+        public override string GenericName { get; } = "Filter".Loc();
         public override bool DestroyOnClose => true;
         public override bool SaveState => true;
 
@@ -179,14 +179,14 @@ namespace InventoryTools.Ui
 
         public unsafe string DrawFilter(FilterTable itemTable, FilterConfiguration filterConfiguration)
         {
-            using (var topBarChild = ImRaii.Child("TopBar", new Vector2(0, 40) * ImGui.GetIO().FontGlobalScale, true,
+            using (var topBarChild = ImRaii.Child("TopBar", new Vector2(0, UiScale.Px(40)), true,
                        ImGuiWindowFlags.NoScrollbar))
             {
                 if (topBarChild.Success)
                 {
                     var highlightItems = itemTable.HighlightItems;
-                    ImGuiService.CenterElement(20 * ImGui.GetIO().FontGlobalScale);
-                    ImGui.Checkbox("Highlight?" + "###" + itemTable.Key + "VisibilityCheckbox",
+                    ImGuiService.CenterElement(UiScale.Px(20));
+                    ImGui.Checkbox("Highlight?".Loc() + "###" + itemTable.Key + "VisibilityCheckbox",
                         ref highlightItems);
                     if (highlightItems != itemTable.HighlightItems)
                     {
@@ -197,17 +197,17 @@ namespace InventoryTools.Ui
                     }
 
                     ImGui.SameLine();
-                    ImGuiService.CenterElement(20 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(20));
                     if(_clearIcon.Draw(ImGuiService.GetIconTexture(66308).Handle, "clearSearch"))
                     {
                         itemTable.ClearFilters();
                     }
 
-                    ImGuiUtil.HoverTooltip("Clear the current search.");
+                    ImGuiUtil.HoverTooltip("Clear the current search.".Loc());
 
                 }
             }
-            using (var contentChild = ImRaii.Child("Content", new Vector2(0, -40) * ImGui.GetIO().FontGlobalScale, true,
+            using (var contentChild = ImRaii.Child("Content", new Vector2(0, -UiScale.Px(40)), true,
                        ImGuiWindowFlags.NoScrollbar))
             {
                 if (contentChild.Success)
@@ -232,7 +232,7 @@ namespace InventoryTools.Ui
             {
                 if (bottomBarChild.Success)
                 {
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if(_marketIcon.Draw(ImGuiService.GetImageTexture("refresh-web").Handle, "refreshMarket"))
                     {
                         var activeCharacter = _characterMonitor.ActiveCharacter;
@@ -245,16 +245,16 @@ namespace InventoryTools.Ui
                         }
                     }
 
-                    ImGuiUtil.HoverTooltip("Refresh Market Prices");
+                    ImGuiUtil.HoverTooltip("Refresh Market Prices".Loc());
                     ImGui.SameLine();
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_csvIcon.Draw(ImGuiService.GetImageTexture("export2").Handle, "exportCsv"))
                     {
                         _fileDialogManager.SaveFileDialog("Save to csv", "*.csv", "export.csv", ".csv",
                             (b, s) => { SaveCallback(itemTable, b, s); }, null, true);
                     }
 
-                    ImGuiUtil.HoverTooltip("Export to CSV");
+                    ImGuiUtil.HoverTooltip("Export to CSV".Loc());
                     if (filterConfiguration.FilterType == FilterType.CraftFilter &&
                         _gameUiManager.IsWindowVisible(
                             CriticalCommonLib.Services.Ui.WindowName.SubmarinePartsMenu))
@@ -263,7 +263,7 @@ namespace InventoryTools.Ui
                         if (subMarinePartsMenu != null)
                         {
                             ImGui.SameLine();
-                            if (ImGui.Button("Add Company Craft to List"))
+                            if (ImGui.Button("Add Company Craft to List".Loc()))
                             {
                                 var subAddon = (SubmarinePartsMenuAddon*)subMarinePartsMenu;
                                 for (byte i = 0; i < 6; i++)
@@ -287,13 +287,13 @@ namespace InventoryTools.Ui
                     }
 
                     ImGui.SameLine();
-                    ImGuiService.VerticalCenter("Pending Market Requests: " + _universalis.QueuedCount);
+                    ImGuiService.VerticalCenter("Pending Market Requests: ".Loc() + _universalis.QueuedCount);
                     if (filterConfiguration.FilterType == FilterType.CraftFilter)
                     {
                         ImGui.SameLine();
-                        ImGui.TextUnformatted("Total Cost NQ: " + filterConfiguration.CraftList.MinimumNQCost);
+                        ImGui.TextUnformatted("Total Cost NQ: ".Loc() + filterConfiguration.CraftList.MinimumNQCost);
                         ImGui.SameLine();
-                        ImGui.TextUnformatted("Total Cost HQ: " + filterConfiguration.CraftList.MinimumHQCost);
+                        ImGui.TextUnformatted("Total Cost HQ: ".Loc() + filterConfiguration.CraftList.MinimumHQCost);
                     }
 
                     if (filterConfiguration.FilterType == FilterType.CraftFilter)
@@ -308,45 +308,45 @@ namespace InventoryTools.Ui
                     }
 
                     var width = ImGui.GetWindowSize().X;
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(30);
                     ImGui.SetCursorPosX(width);
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_menuIcon.Draw(ImGuiService.GetImageTexture("menu").Handle, "openMenu"))
                     {
                     }
                     _settingsMenu.Draw();
 
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    width -= UiScale.Px(30);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     ImGui.SetCursorPosX(width);
                     if (_settingsIcon.Draw(ImGuiService.GetIconTexture(66319).Handle,"openConfig"))
                     {
                         MediatorService.Publish(new ToggleGenericWindowMessage(typeof(ConfigurationWindow)));
                     }
 
-                    ImGuiUtil.HoverTooltip("Open the configuration window.");
+                    ImGuiUtil.HoverTooltip("Open the configuration window.".Loc());
 
                     ImGui.SetCursorPosY(0);
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(30);
                     ImGui.SetCursorPosX(width);
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_filtersIcon.Draw(ImGuiService.GetImageTexture("filters").Handle, "openFilters"))
                     {
                         MediatorService.Publish(new ToggleGenericWindowMessage(typeof(FiltersWindow)));
                     }
 
-                    ImGuiUtil.HoverTooltip("Open the items window.");
+                    ImGuiUtil.HoverTooltip("Open the items window.".Loc());
 
                     ImGui.SetCursorPosY(0);
-                    width -= 30 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(30);
                     ImGui.SetCursorPosX(width);
-                    ImGuiService.CenterElement(24 * ImGui.GetIO().FontGlobalScale);
+                    ImGuiService.CenterElement(UiScale.Px(24));
                     if (_craftIcon.Draw(ImGuiService.GetImageTexture("craft").Handle, "openCraft"))
                     {
                         MediatorService.Publish(new ToggleGenericWindowMessage(typeof(CraftsWindow)));
                     }
 
-                    ImGuiUtil.HoverTooltip("Open the craft window.");
+                    ImGuiUtil.HoverTooltip("Open the craft window.".Loc());
 
                     var totalItems =  itemTable.RenderSearchResults.Count + " items";
 

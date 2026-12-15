@@ -13,6 +13,7 @@ using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Dalamud.Bindings.ImGui;
 using InventoryTools.Services;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.ItemRenderers;
 
@@ -20,7 +21,7 @@ public class ItemGilShopUseRenderer : ItemGilShopSourceRenderer
 {
     private readonly MapSheet _mapSheet;
     private readonly ItemSheet _itemSheet;
-    public override string HelpText => "Can the item be spent at a gil shop?";
+    public override string HelpText => "Can the item be spent at a gil shop?".Loc();
 
     public ItemGilShopUseRenderer(MapSheet mapSheet, ItemSheet itemSheet, ITextureProvider textureProvider,
         IDalamudPluginInterface dalamudPluginInterface) : base(mapSheet, itemSheet, textureProvider, dalamudPluginInterface)
@@ -37,7 +38,7 @@ public class ItemGilShopUseRenderer : ItemGilShopSourceRenderer
             ? new List<string>()
             : shopSource.MapIds.Select(c => _mapSheet.GetRow(c).FormattedName)).Distinct().ToList();
 
-        ImGui.Text($"{allGilShops.Count} items available for purchase with gil in {maps.Count} zones");
+        ImGui.Text(SharedText.GilShopSourceSummary.Loc(allGilShops.Count, maps.Count));
     };
 
     public override RendererType RendererType => RendererType.Use;
@@ -59,9 +60,9 @@ public class ItemGilShopSourceRenderer : ItemInfoRenderer<ItemGilShopSource>
 
     public override RendererType RendererType => RendererType.Source;
     public override ItemInfoType Type => ItemInfoType.GilShop;
-    public override string SingularName => "Gil Shop";
-    public override string PluralName => "Gil Shops";
-    public override string HelpText => "Can the item be purchased at a gil shop?";
+    public override string SingularName => "Gil Shop".Loc();
+    public override string PluralName => "Gil Shops".Loc();
+    public override string HelpText => "Can the item be purchased at a gil shop?".Loc();
     public override bool ShouldGroup => true;
     public override IReadOnlyList<ItemInfoRenderCategory> Categories => [ItemInfoRenderCategory.Shop];
 
@@ -72,21 +73,21 @@ public class ItemGilShopSourceRenderer : ItemInfoRenderer<ItemGilShopSource>
         var asSources = AsSource(sources);
         var firstItem = asSources[0];
 
-        ImGui.Text("Costs:");
+        ImGui.Text("Costs:".Loc());
 
         using (ImRaii.PushIndent())
         {
             var itemName = firstItem.CostItem!.NameString;
             var count = firstItem.Cost;
             var costString = $"{itemName} x {count}";
-            ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(firstItem.CostItem.Icon)).GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+            ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(firstItem.CostItem.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(18, 18));
             ImGui.SameLine();
             ImGui.Text(costString);
 
             if (firstItem.GilShopItem.Base.AchievementRequired.RowId != 0)
             {
                 ImGui.Text(
-                    $"Achievement Required: {firstItem.GilShopItem.Base.AchievementRequired.Value.Name.ExtractText()}");
+                    "Achievement Required: ??".Loc(firstItem.GilShopItem.Base.AchievementRequired.Value.Name.ExtractText()));
             }
 
             foreach (var quest in firstItem.GilShopItem.Base.QuestRequired)
@@ -94,7 +95,7 @@ public class ItemGilShopSourceRenderer : ItemInfoRenderer<ItemGilShopSource>
                 if (quest.RowId != 0)
                 {
                     ImGui.Text(
-                        $"Quest Required: {quest.Value.Name.ExtractText()}");
+                        "Quest Required: ??".Loc(quest.Value.Name.ExtractText()));
                 }
             }
         }
@@ -107,21 +108,21 @@ public class ItemGilShopSourceRenderer : ItemInfoRenderer<ItemGilShopSource>
         var asSource = AsSource(source);
         var maps = source.MapIds?.Select(c => _mapSheet.GetRow(c).FormattedName).ToList() ?? new List<string>();
 
-        ImGui.Text("Costs:");
+        ImGui.Text("Costs:".Loc());
 
         using (ImRaii.PushIndent())
         {
             var itemName = asSource.CostItem!.NameString;
             var count = asSource.Cost;
             var costString = $"{itemName} x {count}";
-            ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(asSource.CostItem.Icon)).GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale);
+            ImGui.Image(_textureProvider.GetFromGameIcon(new GameIconLookup(asSource.CostItem.Icon)).GetWrapOrEmpty().Handle, UiScale.Px(18, 18));
             ImGui.SameLine();
             ImGui.Text(costString);
 
             if (asSource.GilShopItem.Base.AchievementRequired.RowId != 0)
             {
                 ImGui.Text(
-                    $"Achievement Required: {asSource.GilShopItem.Base.AchievementRequired.Value.Name.ExtractText()}");
+                    "Achievement Required: ??".Loc(asSource.GilShopItem.Base.AchievementRequired.Value.Name.ExtractText()));
             }
 
             foreach (var quest in asSource.GilShopItem.Base.QuestRequired)
@@ -129,7 +130,7 @@ public class ItemGilShopSourceRenderer : ItemInfoRenderer<ItemGilShopSource>
                 if (quest.RowId != 0 && quest.IsValid)
                 {
                     ImGui.Text(
-                        $"Quest Required: {quest.Value.Name.ExtractText()}");
+                        "Quest Required: ??".Loc(quest.Value.Name.ExtractText()));
                 }
             }
         }
@@ -160,6 +161,6 @@ public class ItemGilShopSourceRenderer : ItemInfoRenderer<ItemGilShopSource>
         var description = $"{asSource.Shop.Name}";
         var rewards = string.Join(", ", asSource.GilShopItem.Rewards.Select(c => c.Item.NameString + " x " + c.Count + ""));
         var costs = string.Join(", ", asSource.GilShopItem.Costs.Select(c => c.Item.NameString + " x " + c.Count + ""));
-        return $"{description} ({rewards}) for ({costs})";
+        return "?? (??) for (??)".Loc(description, rewards, costs);
     };
 }

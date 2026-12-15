@@ -1,10 +1,33 @@
+using System;
+using System.Runtime.InteropServices;
 using System.Web;
+using AllaganLib.GameSheets.Caches;
 using AllaganLib.GameSheets.Sheets.Rows;
 
 namespace InventoryTools.Extensions;
 
 public static class ItemRowExtensions
 {
+    /// <summary>
+    /// Same answer as AllaganLib's <c>HasUsesByType(types)</c> (first use in <see cref="ItemRow.Uses"/> order whose type is
+    /// listed), without the closure, delegate and params array that one allocates on every call.
+    /// </summary>
+    public static bool HasAnyUseOfType(this ItemRow itemRow, params ReadOnlySpan<ItemInfoType> types)
+    {
+        foreach (var use in CollectionsMarshal.AsSpan(itemRow.Uses))
+        {
+            foreach (var type in types)
+            {
+                if (use.Type == type)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public static string ToGarlandToolsUrl(this ItemRow itemRow)
     {
         return $"https://www.garlandtools.org/db/#item/{itemRow.GarlandToolsId}";

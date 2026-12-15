@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using CharacterTools.Logic.Editors;
 using CriticalCommonLib.Services;
@@ -6,15 +6,17 @@ using CriticalCommonLib.Services.Mediator;
 using DalaMock.Host.Mediator;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using Dalamud.Bindings.ImGui;
+using InventoryTools.Extensions;
 using InventoryTools.Logic.Columns.Abstract;
 using InventoryTools.Logic.Columns.ColumnSettings;
 using InventoryTools.Services;
 using InventoryTools.Ui.Widgets;
 using Microsoft.Extensions.Logging;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Columns
 {
-    public class QuantityColumn : IntegerColumn
+    public class QuantityColumn : LongColumn
     {
         private readonly IInventoryMonitor _inventoryMonitor;
         private readonly CharacterScopePickerColumnSetting _scopePickerColumnSetting;
@@ -31,53 +33,48 @@ namespace InventoryTools.Logic.Columns
             this.FilterSettings.Add(qualitySelectorSetting);
         }
         public override ColumnCategory ColumnCategory => ColumnCategory.Inventory;
-        public override int? CurrentValue(ColumnConfiguration columnConfiguration, SearchResult searchResult)
+        public override long? CurrentValue(ColumnConfiguration columnConfiguration, SearchResult searchResult)
         {
             if (searchResult.CuratedItem != null)
             {
-                return (int)searchResult.CuratedItem.Quantity;
+                return searchResult.CuratedItem.Quantity;
             }
             if (searchResult.InventoryItem != null)
             {
-                return (int)searchResult.InventoryItem.Quantity;
+                return searchResult.InventoryItem.Quantity;
             }
 
             var qualitySetting = _qualitySelectorSetting.CurrentValue(columnConfiguration)?.Select(c => c.Item1).ToList() ?? null;
 
+            // 以 long 加總：跨角色總數會超過 int 上限（例：Gil）。
             var scopes = _scopePickerColumnSetting.CurrentValue(columnConfiguration);
             if (scopes != null)
             {
                 if (qualitySetting != null)
                 {
-                    return (int)qualitySetting.Sum(c => _scopeCalculator.Count(scopes, searchResult.ItemId, c));
+                    return qualitySetting.Sum(c => (long)_scopeCalculator.Count(scopes, searchResult.ItemId, c));
                 }
                 else
                 {
-                    return (int)_scopeCalculator.Count(scopes, searchResult.ItemId) + (int)_scopeCalculator.Count(scopes, searchResult.ItemId, InventoryItem.ItemFlags.HighQuality);
+                    return (long)_scopeCalculator.Count(scopes, searchResult.ItemId) + (long)_scopeCalculator.Count(scopes, searchResult.ItemId, InventoryItem.ItemFlags.HighQuality);
                 }
             }
             else
             {
-                var qty = 0;
-                if ((qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.None)) && _inventoryMonitor.ItemCounts.ContainsKey((searchResult.Item.RowId,
-                        FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)))
+                long qty = 0;
+                if (qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.None))
                 {
-                    qty += _inventoryMonitor.ItemCounts[(searchResult.Item.RowId,
-                        FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)];
+                    qty += _inventoryMonitor.GetTotalItemCount(searchResult.Item.RowId, InventoryItem.ItemFlags.None);
                 }
 
-                if ((qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.HighQuality)) && _inventoryMonitor.ItemCounts.ContainsKey((searchResult.Item.RowId,
-                        FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.HighQuality)))
+                if (qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.HighQuality))
                 {
-                    qty += _inventoryMonitor.ItemCounts[(searchResult.Item.RowId,
-                        FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.HighQuality)];
+                    qty += _inventoryMonitor.GetTotalItemCount(searchResult.Item.RowId, InventoryItem.ItemFlags.HighQuality);
                 }
 
-                if ((qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.Collectable)) && _inventoryMonitor.ItemCounts.ContainsKey((searchResult.Item.RowId,
-                        FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.Collectable)))
+                if (qualitySetting == null || qualitySetting.Contains(InventoryItem.ItemFlags.Collectable))
                 {
-                    qty += _inventoryMonitor.ItemCounts[(searchResult.Item.RowId,
-                        FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.Collectable)];
+                    qty += _inventoryMonitor.GetTotalItemCount(searchResult.Item.RowId, InventoryItem.ItemFlags.Collectable);
                 }
 
                 return qty;
@@ -92,9 +89,9 @@ namespace InventoryTools.Logic.Columns
             {
                 ImGui.NewLine();
                 ImGui.Separator();
-                ImGui.SetNextItemWidth(220);
-                ImGui.LabelText("##" + configuration.Key + "Search", "Characters to search in:");
-                ImGui.SetNextItemWidth(250);
+                ImGui.SetNextItemWidth(UiScale.Px(220));
+                ImGui.LabelText("##" + configuration.Key + "Search", "Characters to search in:".Loc());
+                ImGui.SetNextItemWidth(UiScale.Px(250));
                 ImGui.SameLine();
                 _scopePickerColumnSetting.Draw(columnConfiguration,
                     "This lets you set which characters you want to generate a total based off.");
@@ -138,8 +135,8 @@ namespace InventoryTools.Logic.Columns
             return base.Draw(configuration, columnConfiguration, searchResult, rowIndex, columnIndex);
         }
 
-        public override string Name { get; set; } = "Quantity/Total Quantity Available";
-        public override string RenderName => "Quantity";
+        public override string Name { get; set; } = "Quantity/Total Quantity Available".Loc();
+        public override string RenderName => "Quantity".Loc();
 
         public override float Width { get; set; } = 70.0f;
 

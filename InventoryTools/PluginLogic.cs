@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -59,6 +59,8 @@ namespace InventoryTools
         private readonly UseOldCraftTrackerSetting _useOldCraftTrackerSetting;
         private readonly IMarketCache _marketCache;
         private readonly IEnumerable<ISampleFilter> _sampleFilters;
+        private readonly BagSpacePraiseService _bagSpacePraiseService;
+        private readonly CraftListNotificationService _craftListNotificationService;
         private Dictionary<uint, InventoryMonitor.ItemChangesItem> _recentlyAddedSeen = new();
 
         public bool WasRecentlySeen(uint itemId)
@@ -93,8 +95,11 @@ namespace InventoryTools
             CraftTrackerTrackCraftsFilter trackCraftsFilter, CraftTrackerTrackGatheringFilter trackGatheringFilter,
             CraftTrackerTrackShoppingFilter trackShoppingFilter, CraftTrackerTrackCombatDropFilter trackCombatDropFilter,
             CraftTrackerTrackOtherFilter trackOtherFilter, UseOldCraftTrackerSetting useOldCraftTrackerSetting,
-            CraftTrackerTrackMarketBoardFilter trackMarketBoardFilter) : base(logger, mediatorService)
+            CraftTrackerTrackMarketBoardFilter trackMarketBoardFilter,
+            BagSpacePraiseService bagSpacePraiseService,
+            CraftListNotificationService craftListNotificationService) : base(logger, mediatorService)
         {
+            _craftListNotificationService = craftListNotificationService;
             _configurationManagerService = configurationManagerService;
             _chatUtilities = chatUtilities;
             _listService = listService;
@@ -121,6 +126,8 @@ namespace InventoryTools
             _trackMarketBoardFilter = trackMarketBoardFilter;
             _marketCache = marketCache;
             _sampleFilters = sampleFilters;
+            _bagSpacePraiseService = bagSpacePraiseService;
+            _inventorySaver = CreateInventorySaver();
             MediatorService.Subscribe<PluginLoadedMessage>(this, PluginLoaded);
         }
 
@@ -143,10 +150,11 @@ namespace InventoryTools
             if (activeCraftList != null && activeCraftList.FilterType == FilterType.CraftFilter && activeCraftList.CraftList.CraftListMode == CraftListMode.Normal)
             {
                 _logger.LogTrace("Marking {Quantity} qty for item {ItemId} ({HqFlag}) as crafted.", quantity, itemid, flags == InventoryItem.ItemFlags.None ? "NQ" : "HQ");
+                _craftListNotificationService.Notify(activeCraftList, itemid, flags, quantity, AcquisitionReason.Crafting);
                 activeCraftList.CraftList.MarkCrafted(itemid, flags, quantity);
                 if (activeCraftList is { IsEphemeralCraftList: true, CraftList.IsCompleted: true })
                 {
-                    _chatUtilities.Print("Ephemeral craft list '" + activeCraftList.Name + "' completed. List has been removed.");
+                    _chatUtilities.Print(SharedText.EphemeralCraftListCompleted.Loc(activeCraftList.Name));
                     _listService.RemoveList(activeCraftList);
                 }
                 else
@@ -210,6 +218,8 @@ namespace InventoryTools
                     }
                 }
             }
+
+            TickInventorySave();
         }
 
         private void ConfigOnConfigurationChanged()
@@ -251,6 +261,11 @@ namespace InventoryTools
                     _hostedInventoryHistory.SetChangeReasonsToLog(
                         _configuration.HistoryTrackReasons.Distinct().ToHashSet());
                 }
+            }
+
+            if (_hostedInventoryHistory.MaxEntries != _configuration.HistoryMaxEntries)
+            {
+                _hostedInventoryHistory.MaxEntries = _configuration.HistoryMaxEntries;
             }
         }
 
@@ -294,8 +309,9 @@ namespace InventoryTools
         private void InventoryMonitorOnOnInventoryChanged(List<InventoryChange> inventoryChanges, InventoryMonitor.ItemChanges? itemChanges)
         {
             _logger.LogTrace("PluginLogic: Inventory changed, saving to config.");
-            var allItems = _inventoryMonitor.AllItems.ToList();
-            _configurationManagerService.SaveInventoriesAsync(allItems);
+            // AllItems 交出去後不再被改（每次重算都換新清單），只在要用時直接走訪、不另抄一份。
+            var allItems = _inventoryMonitor.AllItems;
+            _inventorySaver.MarkDirty();
             if (_configuration.AutomaticallyDownloadMarketPrices)
             {
                 var activeCharacter = _characterMonitor.ActiveCharacter;
@@ -303,7 +319,7 @@ namespace InventoryTools
                 {
                     foreach (var inventory in allItems)
                     {
-                        _marketCache.RequestCheck(inventory.ItemId, activeCharacter.WorldId, false);
+                        _marketCache.RequestCheckIfMissing(inventory.ItemId, activeCharacter.WorldId);
                     }
                 }
             }
@@ -320,6 +336,30 @@ namespace InventoryTools
                     _recentlyAddedSeen.Add(item.ItemId, item);
                 }
             }
+
+            // 背包空間提醒:門檻判斷與去重全部在服務裡(見 BagSpacePraiseService),這裡只負責通知它
+            // 「背包剛剛動過」。這個事件是 InventoryMonitor 用 RunOnFrameworkThread 送出來的,
+            // 所以這裡確定在主執行緒上 —— IPC 的實作是跑在呼叫端的執行緒上的,這一點不能破。
+            _bagSpacePraiseService.Evaluate();
+            MarkCurrencyScanned();
+        }
+
+        // 這位角色的貨幣是用現行追蹤清單掃過的 ⇒ 貨幣兌換排行可以把「沒有紀錄」當成 0，不再顯示「?」。
+        private void MarkCurrencyScanned()
+        {
+            var characterId = _characterMonitor.LocalContentId;
+            if (characterId == 0 || !_inventoryScanner.InMemory.Contains(FFXIVClientStructs.FFXIV.Client.Game.InventoryType.Currency))
+            {
+                return;
+            }
+
+            var map = _configuration.CurrencyScanVersionByCharacter;
+            if (map.TryGetValue(characterId, out var version) && version >= TrackedCurrencies.ExtraSetVersion)
+            {
+                return;
+            }
+
+            _configuration.CurrencyScanVersionByCharacter = new Dictionary<ulong, int>(map) { [characterId] = TrackedCurrencies.ExtraSetVersion };
         }
 
 
@@ -328,6 +368,8 @@ namespace InventoryTools
             Logger.LogTrace("Starting service {type} ({this})", GetType().Name, this);
             _inventoryMonitor.OnInventoryChanged += InventoryMonitorOnOnInventoryChanged;
             _framework.Update += FrameworkOnUpdate;
+            _characterMonitor.OnCharacterLoggedIn += CharacterMonitorOnCharacterSwitched;
+            _characterMonitor.OnCharacterLoggedOut += CharacterMonitorOnCharacterSwitched;
             _configurationManagerService.ConfigurationChanged += ConfigOnConfigurationChanged;
 
             _acquisitionMonitorService.ItemAcquired += AcquisitionMonitorServiceOnItemAcquired;
@@ -361,7 +403,7 @@ namespace InventoryTools
             _logger.LogTrace("Item acquired through {Reason}, qty of {QtyIncrease}, item ID: {ItemId}", reason, qtyIncrease, itemId);
 
             var activeCraftList = _listService.GetActiveCraftList();
-            if (activeCraftList != null && activeCraftList.FilterType == FilterType.CraftFilter && activeCraftList.CraftList.CraftListMode == CraftListMode.Normal)
+            if (activeCraftList != null && activeCraftList.FilterType == FilterType.CraftFilter)
             {
                 if ((reason == AcquisitionReason.Crafting && _trackCraftsFilter.CurrentValue(activeCraftList) == false) ||
                     (reason == AcquisitionReason.Gathering && _trackGatheringFilter.CurrentValue(activeCraftList) == false) ||
@@ -375,11 +417,23 @@ namespace InventoryTools
                     return;
                 }
 
+                if (qtyIncrease > 0)
+                {
+                    _craftListNotificationService.Notify(activeCraftList, itemId, itemFlags, (uint)qtyIncrease, reason);
+                }
+
+                // 存量模式不扣帳（移植前在外層就排除）；通知照上游在兩種模式都送。
+                if (activeCraftList.CraftList.CraftListMode != CraftListMode.Normal)
+                {
+                    _logger.LogTrace("Active craft list is in stock mode.");
+                    return;
+                }
+
                 _logger.LogTrace("Marking {Quantity} qty for item {ItemId} ({HqFlag}) as crafted.", qtyIncrease, itemId, itemFlags.ToString());
                 activeCraftList.CraftList.MarkCrafted(itemId, itemFlags, (uint)qtyIncrease);
                 if (activeCraftList is { IsEphemeralCraftList: true, CraftList.IsCompleted: true })
                 {
-                    _chatUtilities.Print("Ephemeral craft list '" + activeCraftList.Name + "' completed. List has been removed.");
+                    _chatUtilities.Print(SharedText.EphemeralCraftListCompleted.Loc(activeCraftList.Name));
                     _listService.RemoveList(activeCraftList);
                 }
                 else
@@ -399,14 +453,16 @@ namespace InventoryTools
             _unlockTrackerService.ItemUnlockStatusChanged -= UnlockTrackerServiceOnAcquiredItemsUpdated;
             _configuration.SavedCharacters = _characterMonitor.Characters;
             _framework.Update -= FrameworkOnUpdate;
+            _characterMonitor.OnCharacterLoggedIn -= CharacterMonitorOnCharacterSwitched;
+            _characterMonitor.OnCharacterLoggedOut -= CharacterMonitorOnCharacterSwitched;
             _inventoryMonitor.OnInventoryChanged -= InventoryMonitorOnOnInventoryChanged;
             _acquisitionMonitorService.ItemAcquired -= AcquisitionMonitorServiceOnItemAcquired;
             _craftMonitor.CraftStarted -= CraftMonitorOnCraftStarted;
             _craftMonitor.CraftFailed -= CraftMonitorOnCraftFailed ;
             _craftMonitor.CraftCompleted -= CraftMonitorOnCraftCompleted ;
             _configurationManagerService.ConfigurationChanged -= ConfigOnConfigurationChanged;
-            _configurationManagerService.Save();
-            _configurationManagerService.SaveInventoriesAsync(_inventoryMonitor.AllItems.ToList()).Wait(TimeSpan.FromSeconds(2));
+            // 刻意不在這裡存主設定：ConfigurationManagerService 註冊在前、停止在後（反向順序），它的 StopAsync 會把上面的 SavedCharacters 一起寫出。
+            FlushInventoriesOnStop();
             _configurationManagerService.SaveHistory(_hostedInventoryHistory.GetHistory());
             if (_configuration.TrackMobSpawns)
             {

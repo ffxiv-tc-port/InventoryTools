@@ -88,17 +88,17 @@ namespace InventoryTools.Ui
 
         public override void Initialize()
         {
-            WindowName = "Configuration";
+            WindowName = "Configuration".Loc();
             Key = "configuration";
             _configPages = new List<IConfigPage>();
-            _configPages.Add(new SeparatorPageItem("Settings"));
+            _configPages.Add(new SeparatorPageItem("Settings".Loc()));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.General));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.Lists));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.Highlighting));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.Items));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.Windows));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.AutoSave));
-            _configPages.Add(new SeparatorPageItem("Modules", true));
+            _configPages.Add(new SeparatorPageItem("Modules".Loc(), true));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.MarketBoard));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.ToolTips));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.ContextMenu));
@@ -110,19 +110,21 @@ namespace InventoryTools.Ui
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.History));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.Misc));
             _configPages.Add(_settingPageFactory.Invoke(SettingCategory.Troubleshooting, null, true));
-            _configPages.Add(new SeparatorPageItem("Data", true));
+            _configPages.Add(new SeparatorPageItem("Data".Loc(), true));
             _configPages.Add(_configPageFactory.Invoke(typeof(FiltersPage)));
             _configPages.Add(_configPageFactory.Invoke(typeof(CraftFiltersPage)));
             _configPages.Add(_configPageFactory.Invoke(typeof(ImportExportPage)));
             _configPages.Add(_configPageFactory.Invoke(typeof(CharacterRetainerPage)));
+            _searchPage = (SettingsSearchPage)_configPageFactory.Invoke(typeof(SettingsSearchPage));
+            _searchPage.SetSources(_configPages.OfType<SettingPage>());
 
             _addFilterMenu = new PopupMenu("addFilter", PopupMenu.PopupMenuButtons.LeftRight,
                 new List<PopupMenu.IPopupMenuItem>()
                 {
-                    new PopupMenu.PopupMenuItemSelectableAskName("Search List", "adf1", "New Search List", AddSearchFilter, "This will create a new list that let's you search for specific items within your characters and retainers inventories."),
-                    new PopupMenu.PopupMenuItemSelectableAskName("Sort List", "af2", "New Sort Filter", AddSortFilter, "This will create a new list that let's you search for specific items within your characters and retainers inventories then determine where they should be moved to."),
-                    new PopupMenu.PopupMenuItemSelectableAskName("Game Item List", "af3", "New Game Item List", AddGameItemFilter, "This will create a list that lets you search for all items in the game."),
-                    new PopupMenu.PopupMenuItemSelectableAskName("History List", "af4", "New History Item List", AddHistoryFilter, "This will create a list that lets you view historical data of how your inventory has changed."),
+                    new PopupMenu.PopupMenuItemSelectableAskName("Search List".Loc(), "adf1", "New Search List".Loc(), AddSearchFilter, SharedText.NewSearchListDescription.Loc()),
+                    new PopupMenu.PopupMenuItemSelectableAskName("Sort List".Loc(), "af2", "New Sort Filter".Loc(), AddSortFilter, SharedText.NewSortListDescription.Loc()),
+                    new PopupMenu.PopupMenuItemSelectableAskName("Game Item List".Loc(), "af3", "New Game Item List".Loc(), AddGameItemFilter, SharedText.NewGameItemListDescription.Loc()),
+                    new PopupMenu.PopupMenuItemSelectableAskName("History List".Loc(), "af4", "New History Item List".Loc(), AddHistoryFilter, SharedText.NewHistoryListDescription.Loc()),
                 });
 
             _addSampleMenu = new PopupMenu("addSampleFilter", PopupMenu.PopupMenuButtons.LeftRight, []);
@@ -132,12 +134,12 @@ namespace InventoryTools.Ui
             {
                 if (sampleFilter.SampleFilterType == SampleFilterType.Default)
                 {
-                    _addSampleMenu.Items.Add(new PopupMenu.PopupMenuItemSelectableAskName(sampleFilter.Name,
+                    _addSampleMenu.Items.Add(new PopupMenu.PopupMenuItemSelectableAskName(sampleFilter.Name.Loc(),
                         $"sf{sampleId}", sampleFilter.SampleDefaultName, (newName, id) =>
                         {
                             var createdFilter = sampleFilter.AddFilter();
                             createdFilter.Name = newName;
-                        }, sampleFilter.SampleDescription));
+                        }, sampleFilter.SampleDescription.Loc()));
                     sampleId++;
                 }
             }
@@ -148,12 +150,12 @@ namespace InventoryTools.Ui
             {
                 if (sampleFilter.SampleFilterType == SampleFilterType.Sample)
                 {
-                    _addSampleMenu.Items.Add(new PopupMenu.PopupMenuItemSelectableAskName(sampleFilter.Name,
+                    _addSampleMenu.Items.Add(new PopupMenu.PopupMenuItemSelectableAskName(sampleFilter.Name.Loc(),
                         $"sf{sampleId}", sampleFilter.SampleDefaultName, (newName, id) =>
                         {
                             var createdFilter = sampleFilter.AddFilter();
                             createdFilter.Name = newName;
-                        }, sampleFilter.SampleDescription));
+                        }, sampleFilter.SampleDescription.Loc()));
                     sampleId++;
                 }
             }
@@ -161,24 +163,24 @@ namespace InventoryTools.Ui
             _settingsMenu = new PopupMenu("configMenu", PopupMenu.PopupMenuButtons.All,
                 new List<PopupMenu.IPopupMenuItem>()
                 {
-                    new PopupMenu.PopupMenuItemSelectable("Items Window", "filters", OpenFiltersWindow,"Open the items window."),
-                    new PopupMenu.PopupMenuItemSelectable("Craft Window", "crafts", OpenCraftsWindow,"Open the crafts window."),
+                    new PopupMenu.PopupMenuItemSelectable("Items Window".Loc(), "filters", OpenFiltersWindow,"Open the items window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Craft Window".Loc(), "crafts", OpenCraftsWindow,"Open the crafts window.".Loc()),
                     new PopupMenu.PopupMenuItemSeparator(),
-                    new PopupMenu.PopupMenuItemSelectable("Mob Window", "mobs", OpenMobsWindow,"Open the mobs window."),
-                    new PopupMenu.PopupMenuItemSelectable("Npcs Window", "npcs", OpenNpcsWindow,"Open the npcs window."),
-                    new PopupMenu.PopupMenuItemSelectable("Duties Window", "duties", OpenDutiesWindow,"Open the duties window."),
-                    new PopupMenu.PopupMenuItemSelectable("Airships Window", "airships", OpenAirshipsWindow,"Open the airships window."),
-                    new PopupMenu.PopupMenuItemSelectable("Submarines Window", "submarines", OpenSubmarinesWindow,"Open the submarines window."),
-                    new PopupMenu.PopupMenuItemSelectable("Retainer Ventures Window", "ventures", OpenRetainerVenturesWindow,"Open the retainer ventures window."),
+                    new PopupMenu.PopupMenuItemSelectable("Mob Window".Loc(), "mobs", OpenMobsWindow,"Open the mobs window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Npcs Window".Loc(), "npcs", OpenNpcsWindow,"Open the npcs window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Duties Window".Loc(), "duties", OpenDutiesWindow,"Open the duties window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Airships Window".Loc(), "airships", OpenAirshipsWindow,"Open the airships window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Submarines Window".Loc(), "submarines", OpenSubmarinesWindow,"Open the submarines window.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Retainer Ventures Window".Loc(), "ventures", OpenRetainerVenturesWindow,"Open the retainer ventures window.".Loc()),
                     new PopupMenu.PopupMenuItemSeparator(),
-                    new PopupMenu.PopupMenuItemSelectable("Help", "help", OpenHelpWindow,"Open the help window."),
+                    new PopupMenu.PopupMenuItemSelectable("Help".Loc(), "help", OpenHelpWindow,"Open the help window.".Loc()),
                 });
 
             _wizardMenu = new PopupMenu("wizardMenu", PopupMenu.PopupMenuButtons.All,
                 new List<PopupMenu.IPopupMenuItem>()
                 {
-                    new PopupMenu.PopupMenuItemSelectable("Configure new settings", "configureNew", ConfigureNewSettings,"Configure new settings."),
-                    new PopupMenu.PopupMenuItemSelectable("Configure all settings", "configureAll", ConfigureAllSettings,"Configure all settings."),
+                    new PopupMenu.PopupMenuItemSelectable("Configure new settings".Loc(), "configureNew", ConfigureNewSettings,"Configure new settings.".Loc()),
+                    new PopupMenu.PopupMenuItemSelectable("Configure all settings".Loc(), "configureAll", ConfigureAllSettings,"Configure all settings.".Loc()),
                 });
             _menuWindows = _context.Resolve<IEnumerable<IMenuWindow>>().OrderBy(c => c.GenericName).Where(c => c.GetType() != this.GetType());
 
@@ -224,7 +226,7 @@ namespace InventoryTools.Ui
             }
             else
             {
-                _chatUtilities.Print("There are no new settings available to configure.");
+                _chatUtilities.Print("There are no new settings available to configure.".Loc());
             }
         }
 
@@ -285,10 +287,10 @@ namespace InventoryTools.Ui
                 _popupMenus[configuration] = new PopupMenu("fm" + configuration.Key, PopupMenu.PopupMenuButtons.Right,
                     new List<PopupMenu.IPopupMenuItem>()
                     {
-                        new PopupMenu.PopupMenuItemSelectableAskName("Duplicate", "df_" + configuration.Key, configuration.Name, DuplicateFilter, "Duplicate the filter."),
-                        new PopupMenu.PopupMenuItemSelectable("Move Up", "mu_" + configuration.Key, MoveFilterUp, "Move the filter up."),
-                        new PopupMenu.PopupMenuItemSelectable("Move Down", "md_" + configuration.Key, MoveFilterDown, "Move the filter down."),
-                        new PopupMenu.PopupMenuItemSelectableConfirm("Remove", "rf_" + configuration.Key, "Are you sure you want to remove this filter?", RemoveFilter, "Remove the filter."),
+                        new PopupMenu.PopupMenuItemSelectableAskName("Duplicate".Loc(), "df_" + configuration.Key, configuration.Name, DuplicateFilter, "Duplicate the filter.".Loc()),
+                        new PopupMenu.PopupMenuItemSelectable("Move Up".Loc(), "mu_" + configuration.Key, MoveFilterUp, "Move the filter up.".Loc()),
+                        new PopupMenu.PopupMenuItemSelectable("Move Down".Loc(), "md_" + configuration.Key, MoveFilterDown, "Move the filter down.".Loc()),
+                        new PopupMenu.PopupMenuItemSelectableConfirm("Remove".Loc(), "rf_" + configuration.Key, SharedText.ConfirmRemoveFilter.Loc(), RemoveFilter, "Remove the filter.".Loc()),
                     }
                 );
             }
@@ -385,13 +387,25 @@ namespace InventoryTools.Ui
         private int ConfigSelectedConfigurationPage
         {
             get => _configuration.SelectedConfigurationPage;
-            set => _configuration.SelectedConfigurationPage = value;
+            set
+            {
+                _searchSelected = false;
+                _configuration.SelectedConfigurationPage = value;
+            }
         }
+
+        // The search page is outside the saved page index on purpose: putting it into _configPages would shift
+        // every saved SelectedConfigurationPage by one. Selecting any other page goes through the setter above.
+        private SettingsSearchPage _searchPage = null!;
+        private bool _searchSelected;
+
+        private bool IsSelectedPage(int index) => !_searchSelected && ConfigSelectedConfigurationPage == index;
 
         public void SetActiveFilter(FilterConfiguration configuration)
         {
             if (_filterPages.ContainsKey(configuration.Key))
             {
+                _searchSelected = false;
                 _nextFilter = configuration;
             }
         }
@@ -416,7 +430,7 @@ namespace InventoryTools.Ui
         public override Vector2? MaxSize { get; } = new(2000, 2000);
         public override Vector2? MinSize { get; } = new(200, 200);
         public override string GenericKey => "configuration";
-        public override string GenericName => "Configuration";
+        public override string GenericName => "Configuration".Loc();
         public override bool DestroyOnClose => true;
         private List<IConfigPage> _configPages = null!;
         public Dictionary<string, IConfigPage> _filterPages = new Dictionary<string,IConfigPage>();
@@ -433,26 +447,26 @@ namespace InventoryTools.Ui
             {
                 if (menuBar)
                 {
-                    using (var menu = ImRaii.Menu("File"))
+                    using (var menu = ImRaii.Menu("File".Loc()))
                     {
                         if (menu)
                         {
-                            if (ImGui.MenuItem("Report a Issue"))
+                            if (ImGui.MenuItem("Report a Issue".Loc()))
                             {
                                 "https://github.com/Critical-Impact/AllaganMarket".OpenBrowser();
                             }
 
-                            if (ImGui.MenuItem("Changelog"))
+                            if (ImGui.MenuItem("Changelog".Loc()))
                             {
                                 MediatorService.Publish(new OpenGenericWindowMessage(typeof(ChangelogWindow)));
                             }
 
-                            if (ImGui.MenuItem("Help"))
+                            if (ImGui.MenuItem("Help".Loc()))
                             {
                                 MediatorService.Publish(new OpenGenericWindowMessage(typeof(HelpWindow)));
                             }
 
-                            if (ImGui.MenuItem("Enable Verbose Logging", "",
+                            if (ImGui.MenuItem("Enable Verbose Logging".Loc(), "",
                                     this._pluginLog.MinimumLogLevel == LogEventLevel.Verbose))
                             {
                                 if (this._pluginLog.MinimumLogLevel == LogEventLevel.Verbose)
@@ -465,32 +479,27 @@ namespace InventoryTools.Ui
                                 }
                             }
 
-                            if (ImGui.MenuItem("Ko-Fi"))
-                            {
-                                "https://ko-fi.com/critical_impact".OpenBrowser();
-                            }
-
-                            if (ImGui.MenuItem("Close"))
+                            if (ImGui.MenuItem("Close".Loc()))
                             {
                                 this.IsOpen = false;
                             }
                         }
                     }
 
-                    using (var menu = ImRaii.Menu("Wizard"))
+                    using (var menu = ImRaii.Menu("Wizard".Loc()))
                     {
                         if (menu)
                         {
                             var hasNewFeatures = this._configurationWizardService.HasNewFeatures;
                             using var disabled = ImRaii.Disabled(!hasNewFeatures);
-                            if (ImGui.MenuItem("Configure New Features"))
+                            if (ImGui.MenuItem("Configure New Features".Loc()))
                             {
                                 MediatorService.Publish(new OpenGenericWindowMessage(typeof(ConfigurationWizard)));
                             }
 
                             disabled.Dispose();
 
-                            if (ImGui.MenuItem("Reconfigure All Features"))
+                            if (ImGui.MenuItem("Reconfigure All Features".Loc()))
                             {
                                 this._configurationWizardService.ClearFeaturesSeen();
                                 MediatorService.Publish(new OpenGenericWindowMessage(typeof(ConfigurationWizard)));
@@ -498,7 +507,7 @@ namespace InventoryTools.Ui
                         }
                     }
 
-                    using (var menu = ImRaii.Menu("Windows"))
+                    using (var menu = ImRaii.Menu("Windows".Loc()))
                     {
                         if (menu)
                         {
@@ -526,6 +535,12 @@ namespace InventoryTools.Ui
 
         private void DrawMainWindow()
         {
+            if (_searchSelected)
+            {
+                MediatorService.Publish(_searchPage.Draw());
+                return;
+            }
+
             IConfigPage? currentConfigPage = null;
 
             {
@@ -590,11 +605,19 @@ namespace InventoryTools.Ui
 
         private void DrawSideBar()
         {
-            using (var menuChild = ImRaii.Child("Menu", new Vector2(0, -28) * ImGui.GetIO().FontGlobalScale,
+            using (var menuChild = ImRaii.Child("Menu", new Vector2(0, -UiScale.Px(28)),
                        false, ImGuiWindowFlags.NoSavedSettings))
             {
                 if (menuChild.Success)
                 {
+                    var searchFlags = _searchSelected ? ImGuiTreeNodeFlags.Leaf | ImGuiTreeNodeFlags.Selected : ImGuiTreeNodeFlags.Leaf;
+                    using (ImRaii.TreeNode(_searchPage.Name, searchFlags))
+                    {
+                        if (ImGui.IsItemClicked() && !ImGui.IsItemToggledOpen())
+                        {
+                            _searchSelected = true;
+                        }
+                    }
 
                     var count = 0;
                     for (var index = 0; index < _configPages.Count; index++)
@@ -607,7 +630,7 @@ namespace InventoryTools.Ui
                         else
                         {
                             var hasChildren = configPage.ChildPages != null;
-                            var isSelected = ConfigSelectedConfigurationPage == count;
+                            var isSelected = IsSelectedPage(count);
                             using (var node = ImRaii.TreeNode(configPage.Name, hasChildren ?  ImGuiTreeNodeFlags.None : isSelected ? ImGuiTreeNodeFlags.Leaf | ImGuiTreeNodeFlags.Selected : ImGuiTreeNodeFlags.Leaf))
                             {
                                 if (node)
@@ -616,7 +639,7 @@ namespace InventoryTools.Ui
                                     {
                                         foreach (var childPage in configPage.ChildPages)
                                         {
-                                            isSelected = ConfigSelectedConfigurationPage == count;
+                                            isSelected = IsSelectedPage(count);
 
                                             using (var subNode = ImRaii.TreeNode(childPage.Name,
                                                        isSelected
@@ -663,7 +686,7 @@ namespace InventoryTools.Ui
                     }
 
                     ImGui.NewLine();
-                    ImGui.TextUnformatted("Item Lists");
+                    ImGui.TextUnformatted("Item Lists".Loc());
                     ImGui.Separator();
 
                     var filterIndex = count;
@@ -671,7 +694,7 @@ namespace InventoryTools.Ui
                     {
                         filterIndex++;
                         using (var subNode = ImRaii.TreeNode(item.Value.Name,
-                                   ConfigSelectedConfigurationPage == filterIndex
+                                   IsSelectedPage(filterIndex)
                                        ? ImGuiTreeNodeFlags.Selected |
                                          ImGuiTreeNodeFlags.Leaf
                                        : ImGuiTreeNodeFlags.Leaf))
@@ -703,7 +726,7 @@ namespace InventoryTools.Ui
                 {
 
                     float height = ImGui.GetWindowSize().Y;
-                    ImGui.SetCursorPosY(height - 24 * ImGui.GetIO().FontGlobalScale);
+                    ImGui.SetCursorPosY(height - UiScale.Px(24));
 
                     if(_addIcon.Draw(ImGuiService.GetIconTexture(66315).Handle, "addFilter"))
                     {
@@ -711,10 +734,10 @@ namespace InventoryTools.Ui
                     }
 
                     _addFilterMenu.Draw();
-                    ImGuiUtil.HoverTooltip("Add a new filter");
+                    ImGuiUtil.HoverTooltip("Add a new filter".Loc());
 
-                    ImGui.SetCursorPosY(height - 24 * ImGui.GetIO().FontGlobalScale);
-                    ImGui.SetCursorPosX(26 * ImGui.GetIO().FontGlobalScale);
+                    ImGui.SetCursorPosY(height - UiScale.Px(24));
+                    ImGui.SetCursorPosX(UiScale.Px(26));
 
                     if (_lightBulbIcon.Draw(ImGuiService.GetIconTexture(66318).Handle,"addSample"))
                     {
@@ -722,12 +745,12 @@ namespace InventoryTools.Ui
                     }
 
                     _addSampleMenu.Draw();
-                    ImGuiUtil.HoverTooltip("Add a sample filter");
+                    ImGuiUtil.HoverTooltip("Add a sample filter".Loc());
 
                     var width = ImGui.GetWindowSize().X;
-                    width -= 24 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(24);
 
-                    ImGui.SetCursorPosY(height - 24 * ImGui.GetIO().FontGlobalScale);
+                    ImGui.SetCursorPosY(height - UiScale.Px(24));
                     ImGui.SetCursorPosX(width);
 
                     if (_menuIcon.Draw(ImGuiService.GetImageTexture("menu").Handle, "openMenu"))
@@ -738,9 +761,9 @@ namespace InventoryTools.Ui
                     _settingsMenu.Draw();
 
 
-                    width -= 26 * ImGui.GetIO().FontGlobalScale;
+                    width -= UiScale.Px(26);
 
-                    ImGui.SetCursorPosY(height - 24 * ImGui.GetIO().FontGlobalScale);
+                    ImGui.SetCursorPosY(height - UiScale.Px(24));
                     ImGui.SetCursorPosX(width);
 
                     if (_wizardStart.Draw(ImGuiService.GetImageTexture("wizard").Handle, "openMenu"))
@@ -750,7 +773,7 @@ namespace InventoryTools.Ui
                     _wizardMenu.Draw();
 
 
-                    ImGuiUtil.HoverTooltip("Start configuration wizard.");
+                    ImGuiUtil.HoverTooltip("Start configuration wizard.".Loc());
                 }
             }
         }

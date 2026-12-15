@@ -40,7 +40,7 @@ public class HoverButton
         var isHovered = _buttonState.ContainsKey(id) && _buttonState[id];
         var success = false;
         using var pushId  = ImRaii.PushId(id);
-        if (ImGui.ImageButton(imGuiHandle, size ?? Size * ImGui.GetIO().FontGlobalScale, _uv0, _uv1, _framePadding,
+        if (ImGui.ImageButton(imGuiHandle, size ?? UiScale.Px(Size.X, Size.Y), _uv0, _uv1, _framePadding,
                 isHovered ? _bgColorHover : _bgColor, isHovered ? _tintColorHover ?? ImGui.GetStyle().Colors[(int)ImGuiCol.ButtonHovered] : _tintColor))
         {
             success = true;

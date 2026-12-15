@@ -135,7 +135,7 @@ public class CraftOverlayWindow : OverlayWindow
 
         this.SizeConstraints = new WindowSizeConstraints()
         {
-            MaximumSize = new Vector2(450, 800),
+            MaximumSize = new Vector2(450, 800) * UiScale.WindowSizeFactor(),
         };
 
         if (WindowState == CraftOverlayWindowState.Collapsed && ImGuiService.DrawIconButton(_font, FontAwesomeIcon.ChevronRight, ref currentCursorPosX))
@@ -172,8 +172,8 @@ public class CraftOverlayWindow : OverlayWindow
                             nextState = "Collapse";
                             break;
                     }
-                    ImGui.TextUnformatted($"Left Click: {nextState}");
-                    ImGui.TextUnformatted("Right Click: Menu");
+                    ImGui.TextUnformatted("Left Click: ??".Loc(nextState));
+                    ImGui.TextUnformatted("Right Click: Menu".Loc());
                 }
             }
 
@@ -187,7 +187,7 @@ public class CraftOverlayWindow : OverlayWindow
         {
             if (popup)
             {
-                if (ImGui.MenuItem("Close"))
+                if (ImGui.MenuItem("Close".Loc()))
                 {
                     this.Close();
                 }
@@ -274,8 +274,8 @@ public class CraftOverlayWindow : OverlayWindow
         }
         else
         {
-            ImGui.Text("Nothing to do.");
-            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (150 + 70 + 80 * ImGui.GetIO().FontGlobalScale));
+            ImGui.Text("Nothing to do.".Loc());
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (UiScale.Px(150) + UiScale.Px(70) + UiScale.Px(80)));
         }
 
         ImGui.SameLine();
@@ -349,7 +349,7 @@ public class CraftOverlayWindow : OverlayWindow
 
         if (SelectedConfiguration == null)
         {
-            ImGui.Text("No craft list active.");
+            ImGui.Text("No craft list active.".Loc());
         }
         else if(craftList != null)
         {
@@ -357,18 +357,18 @@ public class CraftOverlayWindow : OverlayWindow
             {
                 using (ImRaii.Table("CraftList", 6, ImGuiTableFlags.SizingFixedFit))
                 {
-                    ImGui.TableSetupColumn("Icon", ImGuiTableColumnFlags.WidthFixed,
-                        20 * ImGui.GetIO().FontGlobalScale);
-                    ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed,
-                        150 * ImGui.GetIO().FontGlobalScale);
-                    ImGui.TableSetupColumn("Step", ImGuiTableColumnFlags.WidthFixed,
-                        80 * ImGui.GetIO().FontGlobalScale);
-                    ImGui.TableSetupColumn("Icon", ImGuiTableColumnFlags.WidthFixed,
-                        10 * ImGui.GetIO().FontGlobalScale);
-                    ImGui.TableSetupColumn("Bell", ImGuiTableColumnFlags.WidthFixed,
-                        20 * ImGui.GetIO().FontGlobalScale);
-                    ImGui.TableSetupColumn("Action", ImGuiTableColumnFlags.WidthFixed,
-                        70 * ImGui.GetIO().FontGlobalScale);
+                    ImGui.TableSetupColumn("Icon".Loc(), ImGuiTableColumnFlags.WidthFixed,
+                        UiScale.Px(20));
+                    ImGui.TableSetupColumn("Name".Loc(), ImGuiTableColumnFlags.WidthFixed,
+                        UiScale.Px(150));
+                    ImGui.TableSetupColumn("Step".Loc(), ImGuiTableColumnFlags.WidthFixed,
+                        UiScale.Px(80));
+                    ImGui.TableSetupColumn("Icon".Loc(), ImGuiTableColumnFlags.WidthFixed,
+                        UiScale.Px(10));
+                    ImGui.TableSetupColumn("Bell".Loc(), ImGuiTableColumnFlags.WidthFixed,
+                        UiScale.Px(20));
+                    ImGui.TableSetupColumn("Action".Loc(), ImGuiTableColumnFlags.WidthFixed,
+                        UiScale.Px(70));
                     var index = 1;
                     foreach (var currentItem in nextItems.Take(WindowState == CraftOverlayWindowState.Single ? 1 : maxItems))
                     {
@@ -384,7 +384,7 @@ public class CraftOverlayWindow : OverlayWindow
 
                             ImGui.TableNextRow();
                             ImGui.TableNextColumn();
-                            if (ImGui.ImageButton(ImGuiService.GetIconTexture(currentItem.Item.Icon).Handle, new Vector2(16,16) * ImGui.GetIO().FontGlobalScale))
+                            if (ImGui.ImageButton(ImGuiService.GetIconTexture(currentItem.Item.Icon).Handle, UiScale.Px(16, 16)))
                             {
                                 this.MediatorService.Publish(new OpenUintWindowMessage(typeof(ItemWindow), currentItem.ItemId));
                             }
@@ -422,7 +422,7 @@ public class CraftOverlayWindow : OverlayWindow
                             ImGui.TableNextColumn();
                             if (nextCraftStep == NextCraftStep.Retrieve)
                             {
-                                ImGuiService.DrawIcon(Icons.RetainerIcon, new Vector2(20,20) * ImGui.GetIO().FontGlobalScale);
+                                ImGuiService.DrawIcon(Icons.RetainerIcon, UiScale.Px(20, 20));
                                 if (SelectedConfiguration.SearchResults != null &&ImGui.IsItemHovered())
                                 {
                                     using (var tooltip = ImRaii.Tooltip())
@@ -435,7 +435,7 @@ public class CraftOverlayWindow : OverlayWindow
                                                 .Distinct().ToList();
                                             foreach (var result in sortingResults)
                                             {
-                                                ImGui.Text($"{result.Quantity} available to retrieve from {_characterMonitor.GetCharacterById(result.SourceRetainerId)?.FormattedName ?? "Unknown Retainer"} in {result.SourceBag.FormattedName()} at {result.BagLocation.X + 1}/{result.BagLocation.Y + 1}");
+                                                ImGui.Text("?? available to retrieve from ?? in ?? at ??".Loc(result.Quantity, _characterMonitor.GetCharacterById(result.SourceRetainerId)?.FormattedName ?? "Unknown Retainer".Loc(), result.SourceBag.FormattedName(), $"{result.BagLocation.X + 1}/{result.BagLocation.Y + 1}"));
                                             }
                                         }
                                     }
@@ -483,7 +483,7 @@ public class CraftOverlayWindow : OverlayWindow
                             {
                                 if (popup.Success)
                                 {
-                                    if (ImGui.MenuItem("More Information"))
+                                    if (ImGui.MenuItem("More Information".Loc()))
                                     {
                                         this.MediatorService.Publish(new OpenUintWindowMessage(typeof(ItemWindow), currentItem.ItemId));
                                     }
@@ -517,7 +517,7 @@ public class CraftOverlayWindow : OverlayWindow
 
     public override FilterConfiguration? SelectedConfiguration => _listService.GetActiveCraftList();
     public override string GenericKey { get; } = "CraftOverlay";
-    public override string GenericName { get; } = "Craft Overlay";
+    public override string GenericName { get; } = "Craft Overlay".Loc();
     public override bool DestroyOnClose { get; } = false;
 
     public override bool SaveState => this._rememberStateSetting.CurrentValue(Configuration);

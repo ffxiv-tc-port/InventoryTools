@@ -6,10 +6,14 @@ using System.Threading.Tasks;
 using CriticalCommonLib.Enums;
 using CriticalCommonLib.Models;
 using CriticalCommonLib.Services;
+using CriticalCommonLib.Services.Mediator;
+using DalaMock.Host.Mediator;
 using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
 using Dalamud.Plugin.Ipc;
 using InventoryTools.Lists;
 using InventoryTools.Logic;
+using InventoryTools.Logic.Editors;
 using InventoryTools.Services.Interfaces;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -17,13 +21,15 @@ using InventoryItem = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem;
 
 namespace InventoryTools.IPC;
 
-public class IPCService : IHostedService
+public class IPCService : IHostedService, IMediatorSubscriber
 {
     private ICallGateProvider<uint, ulong?, uint>? _inventoryCountByType;
     private ICallGateProvider<uint[], ulong?, uint>? _inventoryCountByTypes;
     private ICallGateProvider<uint, ulong, int, uint>? _itemCount;
     private ICallGateProvider<uint, ulong, int, uint>? _itemCountHQ;
     private ICallGateProvider<uint, bool, uint[], uint>? _itemCountOwned;
+    private ICallGateProvider<uint, bool, uint[], bool, uint>? _itemCountOwnedByCategory;
+    private ICallGateProvider<uint, bool, uint[], bool, Dictionary<ulong, uint>>? _getItemCountsByCharacter;
     private ICallGateProvider<string, bool>? _enableUiFilter;
     private ICallGateProvider<bool>? _disableUiFilter;
     private ICallGateProvider<string, bool>? _toggleUiFilter;
@@ -50,7 +56,11 @@ public class IPCService : IHostedService
     private ICallGateProvider<ulong?, bool>? _retainerChanged;
     private ICallGateProvider<bool>? _isInitialized;
     private ICallGateProvider<bool, bool>? _initialized;
-    private bool _initalizedIpc;
+    private volatile bool _initalizedIpc;
+    private volatile bool _stopped;
+
+    /// <summary>每個事件端點各自只記一次「訂閱端擲例外」（不用共用節流器）。</summary>
+    private int _itemAddedFailureLogged, _itemRemovedFailureLogged, _retainerChangedFailureLogged, _initializedFailureLogged;
 
     private readonly IDalamudPluginInterface _pluginInterface;
     private ILogger<IPCService> _logger;
@@ -58,10 +68,20 @@ public class IPCService : IHostedService
     private IListService _listService;
     private IInventoryMonitor _inventoryMonitor;
     private ListFilterService _listFilterService;
-    private bool _disposed;
+    private ItemCountIndex? _countIndex;
+    private readonly object _countIndexBuildLock = new();
+    private readonly ItemCountIndex.Builder _countIndexBuilder = new();
+    private readonly IFramework _framework;
+    private readonly InventoryScopeCalculator _inventoryScopeCalculator;
+    private static readonly TimeSpan IpcFrameworkWait = TimeSpan.FromSeconds(5);
 
-    public IPCService(IDalamudPluginInterface pluginInterface, ILogger<IPCService> logger, ICharacterMonitor characterMonitor, IListService listService, IInventoryMonitor inventoryMonitor, ListFilterService listFilterService)
+    public MediatorService MediatorService { get; }
+
+    public IPCService(IDalamudPluginInterface pluginInterface, ILogger<IPCService> logger, ICharacterMonitor characterMonitor, IListService listService, IInventoryMonitor inventoryMonitor, ListFilterService listFilterService, IFramework framework, InventoryScopeCalculator inventoryScopeCalculator, MediatorService mediatorService)
     {
+        MediatorService = mediatorService;
+        _framework = framework;
+        _inventoryScopeCalculator = inventoryScopeCalculator;
         _pluginInterface = pluginInterface;
         _logger = logger;
         _characterMonitor = characterMonitor;
@@ -78,8 +98,8 @@ public class IPCService : IHostedService
             {
                 if (changedItem.ItemId != 1)
                 {
-                    _itemAdded?.SendMessage((changedItem.ItemId, changedItem.Flags, changedItem.CharacterId,
-                        (uint)changedItem.Quantity));
+                    SendSafely(_itemAdded, (changedItem.ItemId, changedItem.Flags, changedItem.CharacterId,
+                        (uint)changedItem.Quantity), ref _itemAddedFailureLogged, "AllaganTools.ItemAdded");
                 }
             }
 
@@ -87,31 +107,152 @@ public class IPCService : IHostedService
             {
                 if (changedItem.ItemId != 1)
                 {
-                    _itemRemoved?.SendMessage((changedItem.ItemId, changedItem.Flags, changedItem.CharacterId,
-                        (uint)changedItem.Quantity));
+                    SendSafely(_itemRemoved, (changedItem.ItemId, changedItem.Flags, changedItem.CharacterId,
+                        (uint)changedItem.Quantity), ref _itemRemovedFailureLogged, "AllaganTools.ItemRemoved");
                 }
             }
         }
     }
 
+    // IPC 跑在呼叫端的執行緒（框架或執行緒池）。每次讀一次 AllItems，拿那份清單的索引：
+    // 與「對那份清單逐件掃」結果相同；清單換新後第一次查詢才重建，讀端不加鎖。
+    private ItemCountIndex CurrentCountIndex()
+    {
+        var items = _inventoryMonitor.AllItems;
+        var index = Volatile.Read(ref _countIndex);
+        if (index != null && ReferenceEquals(index.Source, items)) return index;
+        lock (_countIndexBuildLock)
+        {
+            index = Volatile.Read(ref _countIndex);
+            if (index == null || !ReferenceEquals(index.Source, items))
+            {
+                index = _countIndexBuilder.Build(items);
+                Volatile.Write(ref _countIndex, index);
+            }
+            return index;
+        }
+    }
+
     private uint ItemCount(uint itemId, ulong characterId, int inventoryType)
     {
-        return (uint)_inventoryMonitor.AllItems.Where(c => c.ItemId == itemId && (inventoryType == -1 || (uint)c.SortedContainer == inventoryType) && (c.RetainerId == characterId)).Sum(c => c.Quantity);
+        long total = 0;
+        foreach (ref readonly var g in CurrentCountIndex().ForItem(itemId))
+        {
+            if ((inventoryType == -1 || (uint)g.Container == inventoryType) && (g.RetainerId == characterId)) total += g.Quantity;
+        }
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
     }
 
     private uint ItemCountHQ(uint itemId, ulong characterId, int inventoryType)
     {
-        return (uint)_inventoryMonitor.AllItems.Where(c => c.ItemId == itemId && c.Flags == InventoryItem.ItemFlags.HighQuality && (inventoryType == -1 || (uint)c.SortedContainer == inventoryType) && (c.RetainerId == characterId)).Sum(c => c.Quantity);
+        long total = 0;
+        foreach (ref readonly var g in CurrentCountIndex().ForItem(itemId))
+        {
+            if (g.Flags == InventoryItem.ItemFlags.HighQuality && (inventoryType == -1 || (uint)g.Container == inventoryType) && (g.RetainerId == characterId)) total += g.Quantity;
+        }
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
     }
 
     private uint ItemCountOwned(uint itemId, bool currentCharacterOnly, uint[] inventoryTypes)
     {
-        return (uint)_inventoryMonitor.AllItems.Where(item =>
-                item.ItemId == itemId
-                && inventoryTypes.Contains((uint)item.SortedContainer)
-                && _characterMonitor.Characters.ContainsKey(item.RetainerId)
-                && (!currentCharacterOnly || _characterMonitor.BelongsToActiveCharacter(item.RetainerId)))
-            .Sum(c => c.Quantity);
+        long total = 0;
+        foreach (ref readonly var g in CurrentCountIndex().ForItem(itemId))
+        {
+            if (inventoryTypes.Contains((uint)g.Container)
+                && _characterMonitor.Characters.ContainsKey(g.RetainerId)
+                && (!currentCharacterOnly || _characterMonitor.BelongsToActiveCharacter(g.RetainerId)))
+            {
+                total += g.Quantity;
+            }
+        }
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
+    }
+
+    // 新端點的角色型別判斷要讀 CharacterMonitor 的一般 Dictionary（框架執行緒會寫），所以排到框架執行緒算；
+    // 呼叫端已在框架執行緒就直接算。等不到（卸載中或逾時）回 fallback，不擲例外。
+    private T OnFrameworkThread<T>(Func<T> compute, T fallback, string endpoint)
+    {
+        if (_framework.IsInFrameworkUpdateThread)
+        {
+            return compute();
+        }
+
+        if (_framework.IsFrameworkUnloading)
+        {
+            return fallback;
+        }
+
+        var task = _framework.RunOnFrameworkThread(compute);
+        if (Task.WhenAny(task, Task.Delay(IpcFrameworkWait)).GetAwaiter().GetResult() != task)
+        {
+            _logger.LogWarning("IPC {Endpoint} timed out waiting for the framework thread, returning an empty result.", endpoint);
+            return fallback;
+        }
+
+        return task.GetAwaiter().GetResult();
+    }
+
+    private static InventorySearchScope OwnedScope(bool currentCharacterOnly, uint[]? inventoryCategories, bool includeSharedStorage)
+    {
+        return new InventorySearchScope
+        {
+            ActiveCharacter = currentCharacterOnly ? true : null,
+            Categories = inventoryCategories is not { Length: > 0 }
+                ? null
+                : inventoryCategories.Select(c => (InventoryCategory)c).ToHashSet(),
+            CharacterTypes = includeSharedStorage ? null : [CharacterType.Character, CharacterType.Retainer],
+        };
+    }
+
+    private bool InOwnedScope(InventorySearchScope scope, in ItemCountIndex.ItemGroup group)
+    {
+        return _characterMonitor.Characters.ContainsKey(group.RetainerId)
+               && _inventoryScopeCalculator.Filter(scope, group.RetainerId, group.Category);
+    }
+
+    /// <summary>
+    /// 一個物品在角色、僱員（可選含公會箱與房屋）身上的總數，NQ 與 HQ 合計。
+    /// inventoryCategories 是 <see cref="InventoryCategory"/> 值，空陣列＝全部分類；includeSharedStorage=false 時一律排除公會與房屋。
+    /// </summary>
+    private uint ItemCountOwnedByCategory(uint itemId, bool currentCharacterOnly, uint[] inventoryCategories, bool includeSharedStorage)
+    {
+        return OnFrameworkThread(() => ItemCountOwnedByCategoryCore(itemId, currentCharacterOnly, inventoryCategories, includeSharedStorage),
+            0u, "ItemCountOwnedByCategory");
+    }
+
+    private uint ItemCountOwnedByCategoryCore(uint itemId, bool currentCharacterOnly, uint[]? inventoryCategories, bool includeSharedStorage)
+    {
+        var scope = OwnedScope(currentCharacterOnly, inventoryCategories, includeSharedStorage);
+        long total = 0;
+        foreach (ref readonly var g in CurrentCountIndex().ForItem(itemId))
+        {
+            if (InOwnedScope(scope, g)) total += g.Quantity;
+        }
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
+    }
+
+    /// <summary>同 ItemCountOwnedByCategory，但依持有者（角色／僱員／公會／房屋 id）分開列；沒有持有的不列。</summary>
+    private Dictionary<ulong, uint> GetItemCountsByCharacter(uint itemId, bool currentCharacterOnly, uint[] inventoryCategories, bool includeSharedStorage)
+    {
+        return OnFrameworkThread(() => GetItemCountsByCharacterCore(itemId, currentCharacterOnly, inventoryCategories, includeSharedStorage),
+            new Dictionary<ulong, uint>(), "GetItemCountsByCharacter");
+    }
+
+    private Dictionary<ulong, uint> GetItemCountsByCharacterCore(uint itemId, bool currentCharacterOnly, uint[]? inventoryCategories, bool includeSharedStorage)
+    {
+        var scope = OwnedScope(currentCharacterOnly, inventoryCategories, includeSharedStorage);
+        var totals = new Dictionary<ulong, long>();
+        foreach (ref readonly var g in CurrentCountIndex().ForItem(itemId))
+        {
+            if (InOwnedScope(scope, g)) totals[g.RetainerId] = totals.GetValueOrDefault(g.RetainerId) + g.Quantity;
+        }
+
+        var itemCounts = new Dictionary<ulong, uint>(totals.Count);
+        foreach (var (owner, total) in totals)
+        {
+            if (total > 0) itemCounts[owner] = (uint)Math.Min(total, uint.MaxValue);
+        }
+        return itemCounts;
     }
 
     private bool IsInitialized()
@@ -214,8 +355,12 @@ public class IPCService : IHostedService
 
     private HashSet<ulong[]> GetCharacterItems(ulong characterId)
     {
-        var items = _inventoryMonitor.Inventories
-            .First(pair => pair.Key == characterId).Value
+        if (!_inventoryMonitor.Inventories.TryGetValue(characterId, out var characterInventories))
+        {
+            return [];
+        }
+
+        var items = characterInventories
             .GetAllInventories().SelectMany(item => item)
             .Where(item => item != null);
 
@@ -226,8 +371,10 @@ public class IPCService : IHostedService
 
     private HashSet<ulong[]> GetCharacterItemsByType(ulong characterId, uint inventoryType)
     {
-        var characterInventories = _inventoryMonitor.Inventories
-            .First(pair => pair.Key == characterId).Value;
+        if (!_inventoryMonitor.Inventories.TryGetValue(characterId, out var characterInventories))
+        {
+            return [];
+        }
         
         var items = (characterInventories
                 .GetInventoryByType((InventoryType)inventoryType) ?? Array.Empty<CriticalCommonLib.Models.InventoryItem?>())
@@ -432,18 +579,74 @@ public class IPCService : IHostedService
 
     private void CharacterMonitorOnOnActiveRetainerChanged(ulong retainerId)
     {
-        _retainerChanged?.SendMessage(retainerId);
+        SendSafely(_retainerChanged, (ulong?)retainerId, ref _retainerChangedFailureLogged, "AllaganTools.RetainerChanged");
+    }
+
+    /// <summary>
+    /// Dalamud 的 SendMessage 對訂閱端擲的例外不攔：會跳過其餘訂閱者、往回丟到我們的事件處理（載入路徑上＝插件載入失敗）。
+    /// 失敗每個端點只記一次 Warning。
+    /// </summary>
+    private void SendSafely<T>(ICallGateProvider<T, bool>? provider, T value, ref int failureLogged, string name)
+    {
+        if (provider == null)
+        {
+            return;
+        }
+
+        try
+        {
+            provider.SendMessage(value);
+        }
+        catch (Exception e)
+        {
+            if (Interlocked.Exchange(ref failureLogged, 1) == 0)
+            {
+                _logger.LogWarning(e, "IPC 事件 {Name} 的訂閱端擲了例外，這次送出中斷；別的插件的問題，不影響本插件（同一端點只記這一次）。", name);
+            }
+        }
+    }
+
+    /// <summary>背包紀錄載入完（插件載入完成）才在框架執行緒上立旗標、送 Initialized：之前回 true 會讓對方查到 0。</summary>
+    private void PluginLoaded(PluginLoadedMessage message)
+    {
+        _framework.RunOnFrameworkThread(() =>
+        {
+            if (_stopped)
+            {
+                return;
+            }
+
+            _initalizedIpc = true;
+            SendSafely(_initialized, true, ref _initializedFailureLogged, "AllaganTools.Initialized");
+        });
     }
 
     private uint InventoryCountByTypes(uint[] inventoryTypes, ulong? characterId)
     {
-        return (uint)_inventoryMonitor.AllItems.Where(c => inventoryTypes.Contains((uint)c.SortedContainer) && (characterId == null || c.RetainerId == characterId))
-            .Sum(c => c.Quantity);
+        var index = CurrentCountIndex();
+        ReadOnlySpan<uint> types = inventoryTypes;
+        long total = 0;
+        for (var i = 0; i < types.Length; i++)
+        {
+            // 同一個容器列兩次只算一次。
+            var container = types[i];
+            if (types[..i].Contains(container)) continue;
+            foreach (ref readonly var g in index.ForContainer(container))
+            {
+                if (characterId == null || g.RetainerId == characterId) total += g.Quantity;
+            }
+        }
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
     }
 
     private uint InventoryCountByType(uint inventoryType, ulong? characterId)
     {
-        return (uint)_inventoryMonitor.AllItems.Where(c => (uint)c.SortedContainer == inventoryType && (characterId == null || c.RetainerId == characterId)).Sum(c => c.Quantity);
+        long total = 0;
+        foreach (ref readonly var g in CurrentCountIndex().ForContainer(inventoryType))
+        {
+            if (characterId == null || g.RetainerId == characterId) total += g.Quantity;
+        }
+        return (uint)Math.Clamp(total, 0, uint.MaxValue);
     }            
     
     public Task StartAsync(CancellationToken cancellationToken)
@@ -463,6 +666,12 @@ public class IPCService : IHostedService
 
         _itemCountOwned = _pluginInterface.GetIpcProvider<uint, bool, uint[], uint>("AllaganTools.ItemCountOwned");
         _itemCountOwned.RegisterFunc(ItemCountOwned);
+
+        _itemCountOwnedByCategory = _pluginInterface.GetIpcProvider<uint, bool, uint[], bool, uint>("AllaganTools.ItemCountOwnedByCategory");
+        _itemCountOwnedByCategory.RegisterFunc(ItemCountOwnedByCategory);
+
+        _getItemCountsByCharacter = _pluginInterface.GetIpcProvider<uint, bool, uint[], bool, Dictionary<ulong, uint>>("AllaganTools.GetItemCountsByCharacter");
+        _getItemCountsByCharacter.RegisterFunc(GetItemCountsByCharacter);
 
         _enableUiFilter = _pluginInterface.GetIpcProvider<string, bool>("AllaganTools.EnableUiFilter");
         _enableUiFilter.RegisterFunc(EnableUiFilter);
@@ -511,7 +720,6 @@ public class IPCService : IHostedService
 
         _getCharactersOwnedByActive = _pluginInterface.GetIpcProvider<bool, HashSet<ulong>>("AllaganTools.GetCharactersOwnedByActive");
         _getCharactersOwnedByActive.RegisterFunc(GetCharactersOwnedByActive);
-        _getCraftItems.RegisterFunc(GetCraftItems);
 
         _getCharacterItemsByType = _pluginInterface.GetIpcProvider<ulong,uint, HashSet<ulong[]>>("AllaganTools.GetCharacterItemsByType");
         _getCharacterItemsByType.RegisterFunc(GetCharacterItemsByType);
@@ -540,10 +748,7 @@ public class IPCService : IHostedService
         //External Events
         _characterMonitor.OnActiveRetainerChanged += CharacterMonitorOnOnActiveRetainerChanged;
         _inventoryMonitor.OnInventoryChanged += InventoryMonitorOnOnInventoryChanged;
-
-        _initalizedIpc = true;
-        
-        _initialized.SendMessage(true);
+        MediatorService.Subscribe<PluginLoadedMessage>(this, PluginLoaded);
 
         return Task.CompletedTask;
     }
@@ -551,6 +756,8 @@ public class IPCService : IHostedService
     public Task StopAsync(CancellationToken cancellationToken)
     {
         _logger.LogTrace("Stopping service {Type} ({This})", GetType().Name, this);
+        _stopped = true;
+        MediatorService.UnsubscribeAll(this);
         _characterMonitor.OnActiveRetainerChanged -= CharacterMonitorOnOnActiveRetainerChanged;
         _inventoryMonitor.OnInventoryChanged -= InventoryMonitorOnOnInventoryChanged;
         _inventoryCountByType?.UnregisterFunc();
@@ -558,6 +765,8 @@ public class IPCService : IHostedService
         _itemCount?.UnregisterFunc();
         _itemCountHQ?.UnregisterFunc();
         _itemCountOwned?.UnregisterFunc();
+        _itemCountOwnedByCategory?.UnregisterFunc();
+        _getItemCountsByCharacter?.UnregisterFunc();
         _enableUiFilter?.UnregisterFunc();
         _disableUiFilter?.UnregisterFunc();
         _toggleUiFilter?.UnregisterFunc();
@@ -572,12 +781,10 @@ public class IPCService : IHostedService
         _getFilterItems?.UnregisterFunc();
         _getCraftItems?.UnregisterFunc();
         _getRetrievalItems?.UnregisterFunc();
-        _itemAdded?.UnregisterFunc();
         _getCraftLists?.UnregisterFunc();
         _getSearchFilters?.UnregisterFunc();
         _addNewCraftList?.UnregisterFunc();
         _currentCharacter?.UnregisterFunc();
-        _retainerChanged?.UnregisterFunc();
         _getCharacterItems?.UnregisterFunc();
         _getCharacterItemsByType?.UnregisterFunc();
         _getCharactersOwnedByActive?.UnregisterFunc();

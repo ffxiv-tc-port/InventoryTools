@@ -17,6 +17,7 @@ using Dalamud.Bindings.ImGui;
 using InventoryTools.Extensions;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+using UiScale = InventoryTools.Ui.UiScale;
 
 
 namespace InventoryTools.Logic.ItemRenderers;
@@ -43,7 +44,7 @@ public abstract class ItemInfoRenderer<T> : IItemInfoRenderer where T : ItemSour
         {
             return;
         }
-        ImGui.TextUnformatted(sectionName);
+        ImGui.TextUnformatted(sectionName.Loc());
         using (ImRaii.PushIndent())
         {
             foreach (var itemInfo in items)
@@ -54,27 +55,27 @@ public abstract class ItemInfoRenderer<T> : IItemInfoRenderer where T : ItemSour
                 var item = ItemSheet.GetRow(itemInfo.ItemId);
                 ImGui.Image(
                     TextureProvider.GetFromGameIcon(new GameIconLookup(item.Icon, itemInfo.IsHighQuality ?? false)).GetWrapOrEmpty().Handle,
-                    new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale
+                    UiScale.Px(18, 18)
                 );
                 ImGui.SameLine();
                 if (itemInfo.Count == null)
                 {
-                    ImGui.TextUnformatted($"{item.NameString}" + (itemInfo.IsOptional ?? false ? " (Optional)" : ""));
+                    ImGui.TextUnformatted($"{item.NameString}" + (itemInfo.IsOptional ?? false ? " (Optional)".Loc() : ""));
                 }
                 else
                 {
-                    ImGui.TextUnformatted($"{item.NameString} x {itemInfo.Count}" + (itemInfo.IsOptional ?? false ? " (Optional)" : ""));
+                    ImGui.TextUnformatted($"{item.NameString} x {itemInfo.Count}" + (itemInfo.IsOptional ?? false ? " (Optional)".Loc() : ""));
                 }
                 if (itemInfo.Min != null && itemInfo.Max != null)
                 {
                     ImGui.SameLine();
                     if (itemInfo.Min == itemInfo.Max)
                     {
-                        ImGui.Text("(Drops 1)");
+                        ImGui.Text("(Drops 1)".Loc());
                     }
                     else
                     {
-                        ImGui.Text("(Drops " + itemInfo.Min.Value + " - " + itemInfo.Max.Value + ")");
+                        ImGui.Text("(Drops ".Loc() + itemInfo.Min.Value + " - " + itemInfo.Max.Value + ")");
                     }
                 }
             }
@@ -87,7 +88,7 @@ public abstract class ItemInfoRenderer<T> : IItemInfoRenderer where T : ItemSour
         {
             return;
         }
-        ImGui.TextUnformatted(sectionName);
+        ImGui.TextUnformatted(sectionName.Loc());
         using (ImRaii.PushIndent())
         {
             foreach (var itemInfo in items)
@@ -98,7 +99,7 @@ public abstract class ItemInfoRenderer<T> : IItemInfoRenderer where T : ItemSour
                 var item = ItemSheet.GetRow(itemInfo.RowId);
                 ImGui.Image(
                     TextureProvider.GetFromGameIcon(new GameIconLookup(item.Icon)).GetWrapOrEmpty().Handle,
-                    new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale
+                    UiScale.Px(18, 18)
                 );
                 ImGui.SameLine();
                 ImGui.TextUnformatted($"{item.NameString}");
@@ -119,7 +120,7 @@ public abstract class ItemInfoRenderer<T> : IItemInfoRenderer where T : ItemSour
 
         if (maps.Count != 0)
         {
-            ImGui.Text("Maps:");
+            ImGui.Text("Maps:".Loc());
             using (ImRaii.PushIndent())
             {
                 foreach (var map in maps)
@@ -141,7 +142,7 @@ public abstract class ItemInfoRenderer<T> : IItemInfoRenderer where T : ItemSour
 
         if (maps.Count != 0)
         {
-            ImGui.Text("Maps:");
+            ImGui.Text("Maps:".Loc());
             using (ImRaii.PushIndent())
             {
                 foreach (var map in maps)
@@ -154,7 +155,7 @@ public abstract class ItemInfoRenderer<T> : IItemInfoRenderer where T : ItemSour
 
     public void DrawLocations(string sectionName, List<ILocation> locations)
     {
-        ImGui.TextUnformatted(sectionName);
+        ImGui.TextUnformatted(sectionName.Loc());
         using (ImRaii.PushIndent())
         {
             foreach (var groupedMaps in locations.DistinctBy(c => (c.Map.RowId, c.Map, c.MapY)).GroupBy(c => c.Map.RowId))
@@ -187,7 +188,7 @@ public abstract class ItemInfoRenderer<T> : IItemInfoRenderer where T : ItemSour
             return;
         }
 
-        ImGui.TextUnformatted(sectionName);
+        ImGui.TextUnformatted(sectionName.Loc());
         using (ImRaii.PushIndent())
         {
             foreach (var item in items)

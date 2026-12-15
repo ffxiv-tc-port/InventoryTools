@@ -77,26 +77,26 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
         {
             if (menuBar)
             {
-                using (var menu = ImRaii.Menu("File"))
+                using (var menu = ImRaii.Menu("File".Loc()))
                 {
                     if (menu)
                     {
-                        if (ImGui.MenuItem("Configuration"))
+                        if (ImGui.MenuItem("Configuration".Loc()))
                         {
                             MediatorService.Publish(new OpenGenericWindowMessage(typeof(ConfigurationWindow)));
                         }
 
-                        if (ImGui.MenuItem("Changelog"))
+                        if (ImGui.MenuItem("Changelog".Loc()))
                         {
                             MediatorService.Publish(new OpenGenericWindowMessage(typeof(ChangelogWindow)));
                         }
 
-                        if (ImGui.MenuItem("Help"))
+                        if (ImGui.MenuItem("Help".Loc()))
                         {
                             MediatorService.Publish(new OpenGenericWindowMessage(typeof(HelpWindow)));
                         }
 
-                        if (ImGui.MenuItem("Enable Verbose Logging", "",
+                        if (ImGui.MenuItem("Enable Verbose Logging".Loc(), "",
                                 this._pluginLog.MinimumLogLevel == LogEventLevel.Verbose))
                         {
                             if (this._pluginLog.MinimumLogLevel == LogEventLevel.Verbose)
@@ -109,34 +109,29 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                             }
                         }
 
-                        if (ImGui.MenuItem("Report a Issue"))
+                        if (ImGui.MenuItem("Report a Issue".Loc()))
                         {
                             "https://github.com/Critical-Impact/InventoryTools".OpenBrowser();
                         }
 
-                        if (ImGui.MenuItem("Ko-Fi"))
-                        {
-                            "https://ko-fi.com/critical_impact".OpenBrowser();
-                        }
-
-                        if (ImGui.MenuItem("Close"))
+                        if (ImGui.MenuItem("Close".Loc()))
                         {
                             this.IsOpen = false;
                         }
                     }
                 }
 
-                using (var menu = ImRaii.Menu("Mode"))
+                using (var menu = ImRaii.Menu("Mode".Loc()))
                 {
                     if (menu)
                     {
-                        if (ImGui.MenuItem("Class/Job", "",
+                        if (ImGui.MenuItem("Class/Job".Loc(), "",
                                 _modeSetting.CurrentValue(_configuration) == EquipmentSuggestMode.Class))
                         {
                             _modeSetting.UpdateFilterConfiguration(_configuration, EquipmentSuggestMode.Class);
                         }
 
-                        if (ImGui.MenuItem("Tool/Weapon", "",
+                        if (ImGui.MenuItem("Tool/Weapon".Loc(), "",
                                 _modeSetting.CurrentValue(_configuration) == EquipmentSuggestMode.Tool))
                         {
                             _modeSetting.UpdateFilterConfiguration(_configuration, EquipmentSuggestMode.Tool);
@@ -144,24 +139,24 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                     }
                 }
 
-                using (var menu = ImRaii.Menu("View"))
+                using (var menu = ImRaii.Menu("View".Loc()))
                 {
                     if (menu)
                     {
-                        if (ImGui.MenuItem("Normal", "",
+                        if (ImGui.MenuItem("Normal".Loc(), "",
                                 _viewModeSetting.CurrentValue(_configuration) == EquipmentSuggestViewMode.Normal))
                         {
                             _viewModeSetting.UpdateFilterConfiguration(_configuration, EquipmentSuggestViewMode.Normal);
                         }
 
-                        if (ImGui.MenuItem("Expanded", "",
+                        if (ImGui.MenuItem("Expanded".Loc(), "",
                                 _viewModeSetting.CurrentValue(_configuration) == EquipmentSuggestViewMode.Expanded))
                         {
                             _viewModeSetting.UpdateFilterConfiguration(_configuration,
                                 EquipmentSuggestViewMode.Expanded);
                         }
 
-                        if (ImGui.MenuItem("Compact", "",
+                        if (ImGui.MenuItem("Compact".Loc(), "",
                                 _viewModeSetting.CurrentValue(_configuration) == EquipmentSuggestViewMode.Compact))
                         {
                             _viewModeSetting.UpdateFilterConfiguration(_configuration,
@@ -170,7 +165,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                     }
                 }
 
-                using (var menu = ImRaii.Menu("Windows"))
+                using (var menu = ImRaii.Menu("Windows".Loc()))
                 {
                     if (menu)
                     {
@@ -202,7 +197,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
 
     private void DrawGrid()
     {
-        using (var contentChild = ImRaii.Child("Content", new Vector2(0, -44) * ImGui.GetIO().FontGlobalScale, true))
+        using (var contentChild = ImRaii.Child("Content", new Vector2(0, -UiScale.Px(44)), true))
         {
             if (contentChild)
             {
@@ -224,11 +219,11 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
 
     private void DrawTopFilters()
     {
-        using (var topBar = ImRaii.Child("TopBar", new Vector2(0, 70) * ImGui.GetIO().FontGlobalScale, true))
+        using (var topBar = ImRaii.Child("TopBar", new Vector2(0, UiScale.Px(70)), true))
         {
             if (topBar)
             {
-                using (var child = ImRaii.Child("levelField", new Vector2(100, 50) * ImGui.GetIO().FontGlobalScale, false, ImGuiWindowFlags.NoScrollbar))
+                using (var child = ImRaii.Child("levelField", UiScale.Px(100, 50), false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
@@ -240,7 +235,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 {
                     ImGui.SameLine();
                     using (var child = ImRaii.Child("classJobField",
-                               new Vector2(100, 50) * ImGui.GetIO().FontGlobalScale, false,
+                               UiScale.Px(100, 50), false,
                                ImGuiWindowFlags.NoScrollbar))
                     {
                         if (child)
@@ -253,7 +248,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 {
                     ImGui.SameLine();
                     using (var child = ImRaii.Child("classJobField",
-                               new Vector2(100, 50) * ImGui.GetIO().FontGlobalScale, false,
+                               UiScale.Px(100, 50), false,
                                ImGuiWindowFlags.NoScrollbar))
                     {
                         if (child)
@@ -264,7 +259,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 }
 
                 ImGui.SameLine();
-                using (var child = ImRaii.Child("sourceTypeField", new Vector2(150, 50) * ImGui.GetIO().FontGlobalScale, false, ImGuiWindowFlags.NoScrollbar))
+                using (var child = ImRaii.Child("sourceTypeField", UiScale.Px(150, 50), false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
@@ -273,7 +268,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 }
 
                 ImGui.SameLine();
-                using (var child = ImRaii.Child("excludeSourceTypeField", new Vector2(150, 50) * ImGui.GetIO().FontGlobalScale, false, ImGuiWindowFlags.NoScrollbar))
+                using (var child = ImRaii.Child("excludeSourceTypeField", UiScale.Px(150, 50), false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
@@ -282,7 +277,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 }
 
                 ImGui.SameLine();
-                using (var child = ImRaii.Child("statsField", new Vector2(100, 50) * ImGui.GetIO().FontGlobalScale, false, ImGuiWindowFlags.NoScrollbar))
+                using (var child = ImRaii.Child("statsField", UiScale.Px(100, 50), false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
@@ -293,7 +288,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 ImGui.SameLine();
                 var text = _modeSetting.CurrentValue(_configuration) == EquipmentSuggestMode.Tool ? "Use Current Level" : "Use Current Class/Level";
                 var textSize = ImGui.CalcTextSize(text).X + ImGui.GetStyle().ItemSpacing.X * 2;
-                var childSize = new Vector2(textSize, 50) * ImGui.GetIO().FontGlobalScale;
+                var childSize = new Vector2(textSize * ImGui.GetIO().FontGlobalScale, UiScale.Px(50));
                 using (var child = ImRaii.Child("5", childSize, false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
@@ -301,7 +296,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                         var activeCharacter = _characterMonitor.ActiveCharacter;
 
                         using var disabled = ImRaii.Disabled(activeCharacter == null);
-                        ImGui.SetNextItemWidth(400);
+                        ImGui.SetNextItemWidth(UiScale.Px(400));
                         using var color = ImRaii.PushColor(ImGuiCol.Text, new Vector4(0, 0, 0, 0));
                         ImGui.LabelText("5Label", text);
                         color.Pop();
@@ -315,13 +310,13 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                 ImGui.SameLine();
                 text = "Auto Select Best Items";
                 textSize = ImGui.CalcTextSize(text).X + ImGui.GetStyle().ItemSpacing.X * 2;
-                childSize = new Vector2(textSize, 50) * ImGui.GetIO().FontGlobalScale;
+                childSize = new Vector2(textSize * ImGui.GetIO().FontGlobalScale, UiScale.Px(50));
                 using (var child = ImRaii.Child("6", childSize, false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
                         var classJob = _classJobField.CurrentValue(_config);
-                        ImGui.SetNextItemWidth(400);
+                        ImGui.SetNextItemWidth(UiScale.Px(400));
                         using var color = ImRaii.PushColor(ImGuiCol.Text, new Vector4(0, 0, 0, 0));
                         ImGui.LabelText("6Label", text);
                         color.Pop();
@@ -341,14 +336,14 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                                 if (tooltip.Success)
                                 {
                                     ImGui.Text(
-                                        "Hitting this will pick the highest iLvl items while also factoring in the relevant stats for the seleted class/item.");
+                                        "Hitting this will pick the highest iLvl items while also factoring in the relevant stats for the seleted class/item.".Loc());
                                 }
                             }
                         }
                     }
                 }
                 ImGui.SameLine();
-                childSize = new Vector2(100, 50) * ImGui.GetIO().FontGlobalScale;
+                childSize = UiScale.Px(100, 50);
                 using (var child = ImRaii.Child("Spin", childSize, false, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
@@ -357,7 +352,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
                         ImGui.LabelText("SpinLabel", text);
                         if (_equipmentSuggestGrid.Value.IsLoading || _currentTask != null)
                         {
-                            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 5 * ImGui.GetIO().FontGlobalScale);
+                            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + UiScale.Px(5));
                             float nextDot = 3.0f;
                             ImGuiService.SpinnerDots("Loading", ref nextDot, 7, 1);
                         }
@@ -374,7 +369,7 @@ public class EquipmentSuggestWindow : GenericWindow, IMenuWindow
 
     public override FilterConfiguration? SelectedConfiguration { get; } = null;
     public override string GenericKey { get; } = "EquipmentSuggest";
-    public override string GenericName { get; } = "Equipment Recommendations";
+    public override string GenericName { get; } = "Equipment Recommendations".Loc();
     public override bool DestroyOnClose { get; } = true;
     public override bool SaveState { get; } = true;
     public override Vector2? DefaultSize { get; } = new Vector2(800, 500);

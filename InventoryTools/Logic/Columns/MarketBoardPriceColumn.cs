@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Numerics;
 using CriticalCommonLib.MarketBoard;
 using CriticalCommonLib.Models;
@@ -13,6 +13,7 @@ using InventoryTools.Logic.Columns.ColumnSettings;
 using InventoryTools.Services;
 using InventoryTools.Ui.Widgets;
 using Microsoft.Extensions.Logging;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace InventoryTools.Logic.Columns
 {
@@ -87,7 +88,7 @@ namespace InventoryTools.Logic.Columns
                 if (activeCharacter != null)
                 {
                     ImGui.SameLine();
-                    ImGui.Image(ImGuiService.GetIconTexture(Icons.MarketboardIcon).Handle, new Vector2(16, 16));
+                    ImGui.Image(ImGuiService.GetIconTexture(Icons.MarketboardIcon).Handle, UiScale.Px(16, 16));
                     if (ImGui.IsItemHovered(ImGuiHoveredFlags.None))
                     {
                         using (var tooltip = ImRaii.Tooltip())
@@ -96,15 +97,22 @@ namespace InventoryTools.Logic.Columns
                             {
                                 var selectedWorldId =
                                     MarketboardWorldSetting.SelectedWorldId(columnConfiguration, activeCharacter);
-                                var pricing = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false);
-                                if (pricing is { recentHistory: null, listings: null })
+                                var pricingStatus = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false, false, out var pricing);
+                                // 從 market_cache.csv 讀回的那筆沒有掛單明細；滑到才排（受自動下載開關管、已排過的不重排）。
+                                if (pricing is { listings: null })
                                 {
-                                    ImGui.Text("No data available");
+                                    _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, true, false, out _);
+                                }
+                                // 查不到資料時 pricing 會是 null,不能讓 tooltip 開出來卻是空的。
+                                if (!_marketCache.MarketDataAvailable || pricing is { recentHistory: null, listings: null }
+                                    || (pricing == null && pricingStatus is MarketCachePricingResult.NoPricing or MarketCachePricingResult.Disabled))
+                                {
+                                    ImGui.Text("No data available".Loc());
                                 }
 
                                 if (pricing is { listings: not null })
                                 {
-                                    ImGui.Text("Listings: ");
+                                    ImGui.Text("Listings: ".Loc());
                                     ImGui.Separator();
 
                                     foreach (var price in pricing.listings)
@@ -116,7 +124,7 @@ namespace InventoryTools.Logic.Columns
 
                                 if (pricing is { recentHistory: not null })
                                 {
-                                    ImGui.Text("History: ");
+                                    ImGui.Text("History: ".Loc());
                                     ImGui.Separator();
 
                                     foreach (var price in pricing.recentHistory)
@@ -145,26 +153,39 @@ namespace InventoryTools.Logic.Columns
                 return (Untradable, Untradable);
             }
 
+            // 試過的世界全部查不到 universalis 資料時:回 null 讓欄位畫成 EmptyText(N/A),
+            // 而不是永遠停在「loading...」,也不要畫成會誤導人的 0。
+            if (!_marketCache.MarketDataAvailable)
+            {
+                return null;
+            }
+
             var activeCharacter = _characterMonitor.ActiveCharacter;
             if (activeCharacter != null)
             {
                 var selectedWorldId = MarketboardWorldSetting.SelectedWorldId(columnConfiguration, activeCharacter);
-                var marketBoardData = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false);
+                var pricingStatus = _marketCache.GetPricing(searchResult.Item.RowId, selectedWorldId, false, false, out var marketBoardData);
                 if (marketBoardData != null)
                 {
                     var nq = marketBoardData.AveragePriceNq;
                     var hq = marketBoardData.AveragePriceHq;
                     return ((int)nq, (int)hq);
                 }
+
+                // 自動下載關著、沒查過：畫成空白（不知道），不畫 0 也不畫永遠的 loading。
+                if (pricingStatus == MarketCachePricingResult.NoPricing)
+                {
+                    return null;
+                }
             }
 
             return (Loading, Loading);
         }
 
-        public override string Name { get; set; } = "Market Board Average Price NQ/HQ";
-        public override string RenderName => "MB Avg. Price NQ/HQ";
+        public override string Name { get; set; } = "Market Board Average Price NQ/HQ".Loc();
+        public override string RenderName => "MB Avg. Price NQ/HQ".Loc();
         public override string HelpText { get; set; } =
-            "Shows the average price of both the NQ and HQ form of the item. If no world is selected, your home world is used. This data is sourced from universalis.";
+            "Shows the average price of both the NQ and HQ form of the item. If no world is selected, your home world is used. 此資料來自 universalis 的社群上傳，涵蓋台服 8 個世界；沒有人上傳過的道具會顯示為無資料。";
         public override float Width { get; set; } = 200.0f;
         public override bool HasFilter { get; set; } = true;
         public override ColumnFilterType FilterType { get; set; } = ColumnFilterType.Text;

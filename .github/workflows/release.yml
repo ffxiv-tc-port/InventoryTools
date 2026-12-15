@@ -1,0 +1,144 @@
+# 2026-08-24 repo 重建後 touch：dispatch-only workflow 不會自動重新註冊，需一個觸及本檔的 commit
+name: Release
+
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+env:
+  INTERNAL_NAME: InventoryTools
+  CONFIGURATION: Release
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@34cfbaee7f672c76950673338facd8a73f637506 # v1.1.3
+      - name: Download Dalamud
+        run: |
+          $pinUrl = 'https://github.com/ffxiv-tc-port/Dalamud/releases/download/dalamud-pin-v7.30.0.1/dalamud-api13-net9.zip'
+          Invoke-WebRequest -Uri $pinUrl -OutFile latest.zip
+          $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath latest.zip).Hash
+          if ($sha -ne '6E1B3EEA235A26226772566D6A825DDF33E700DCEFEB158D356FBF8FB45650AB') { throw "pinned Dalamud SHA256 mismatch: $sha" }
+          Expand-Archive -Force latest.zip "$env:RUNNER_TEMP\dalamud-pinned\"
+      - name: Get version
+        id: version
+        shell: bash
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - name: Restore
+        run: dotnet restore InventoryTools
+      - name: Build
+        run: >
+          dotnet build -c $env:CONFIGURATION --no-restore -p:DalamudLibPath="$env:RUNNER_TEMP\dalamud-pinned\"
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:AssemblyVersion=${{ steps.version.outputs.version }}
+          -p:FileVersion=${{ steps.version.outputs.version }}
+          $env:INTERNAL_NAME
+      - name: 移除發佈檔裡的重複安裝包與其他平台原生檔
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = "InventoryTools/bin/${env:CONFIGURATION}"
+          $asmName = "${env:INTERNAL_NAME}"
+
+          # DalamudPackager 已經在 $outDir/$asmName/latest.zip 打包過一份完整內容，
+          # 下面的 Archive 步驟又把整個 $outDir 再包一次，導致同樣的內容被打包兩次。
+          # Dalamud 更新走的是 Archive 步驟產出的頂層 zip，這份巢狀 zip 使用者用不到。
+          $nestedZip = Join-Path $outDir "$asmName/latest.zip"
+          if (Test-Path -LiteralPath $nestedZip) {
+              Remove-Item -LiteralPath $nestedZip -Force
+              $nestedDir = Join-Path $outDir $asmName
+              if ((Get-ChildItem -LiteralPath $nestedDir -Force | Measure-Object).Count -eq 0) {
+                  Remove-Item -LiteralPath $nestedDir -Force
+              }
+          }
+
+          # SQLitePCLRaw 等套件的 nuget 包會把所有平台的原生函式庫一起帶進輸出目錄，
+          # 但這支外掛只在 Windows x64 的 Dalamud 上執行，其他平台的原生檔用不到。
+          # 只留 win／win-x64（沒有就跳過；不點名其他資料夾一律刪，避免漏掉某個平台變體）。
+          $runtimesDir = Join-Path $outDir 'runtimes'
+          if (Test-Path -LiteralPath $runtimesDir) {
+              Get-ChildItem -LiteralPath $runtimesDir -Directory |
+                  Where-Object { $_.Name -notin @('win', 'win-x64') } |
+                  Remove-Item -Recurse -Force
+          }
+      - name: Zip artifact
+        shell: pwsh
+        run: Compress-Archive -Path "InventoryTools\bin\${env:CONFIGURATION}\*" -DestinationPath "${env:INTERNAL_NAME}.zip"
+      - name: 帳號痕跡閘門（上傳前；needle 由 secret 提供，讀不到就不放行）
+        shell: pwsh
+        env:
+          LEAK_GUARD_NEEDLE: ${{ secrets.LEAK_GUARD_NEEDLE }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.IO.Compression
+          $n = "$env:LEAK_GUARD_NEEDLE".Trim().ToLowerInvariant()
+          if ($n.Length -lt 4 -or $n -cnotmatch '^[a-z0-9_.-]+$') { throw "secret LEAK_GUARD_NEEDLE is empty or malformed; refusing to upload" }
+          $L = [Text.Encoding]::Latin1
+          $cases = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+          [void]$cases.Add($n); [void]$cases.Add($n.Substring(0, 1).ToUpperInvariant() + $n.Substring(1)); [void]$cases.Add($n.ToUpperInvariant())
+          $pats = @(foreach ($c in $cases) { ,@($c, 1); ,@((-join ($c.ToCharArray() | ForEach-Object { [string]$_ + [char]0 })), 2) })
+          $full = [int][Math]::Floor($n.Length / 3) * 3
+          $b64 = @(foreach ($c in $cases) { [Convert]::ToBase64String($L.GetBytes($c.Substring(0, $full))) })
+          function Get-Hits([byte[]]$raw, [int]$depth) {
+            $s = $L.GetString($raw); $h = 0
+            foreach ($p in $pats) {
+              $i = $s.IndexOf($p[0], [StringComparison]::Ordinal)
+              while ($i -ge 0) {
+                if ($i -lt $p[1] -or $s[$i - $p[1]] -notmatch '[A-Za-z0-9_]') { $h++ }
+                $i = $s.IndexOf($p[0], $i + 1, [StringComparison]::Ordinal)
+              }
+            }
+            foreach ($b in $b64) { $i = $s.IndexOf($b, [StringComparison]::Ordinal); while ($i -ge 0) { $h++; $i = $s.IndexOf($b, $i + 1, [StringComparison]::Ordinal) } }
+            if ($depth -lt 2 -and $raw.Length -ge 4 -and $raw[0] -eq 0x50 -and $raw[1] -eq 0x4B -and $raw[2] -eq 3 -and $raw[3] -eq 4) {
+              $za = [IO.Compression.ZipArchive]::new([IO.MemoryStream]::new($raw), [IO.Compression.ZipArchiveMode]::Read)
+              try {
+                foreach ($e in $za.Entries) {
+                  if ($e.Length -le 0 -or $e.Length -gt 300MB) { continue }
+                  $ms = [IO.MemoryStream]::new(); $es = $e.Open()
+                  try { $es.CopyTo($ms) } finally { $es.Dispose() }
+                  $h += Get-Hits $ms.ToArray() ($depth + 1)
+                }
+              } finally { $za.Dispose() }
+            } elseif ($depth -lt 2 -and $raw.Length -ge 2 -and $raw[0] -eq 0x1F -and $raw[1] -eq 0x8B) {
+              $ms = [IO.MemoryStream]::new()
+              $gz = [IO.Compression.GZipStream]::new([IO.MemoryStream]::new($raw), [IO.Compression.CompressionMode]::Decompress)
+              try { $gz.CopyTo($ms) } finally { $gz.Dispose() }
+              $h += Get-Hits $ms.ToArray() ($depth + 1)
+            }
+            return $h
+          }
+          $globs = @("${env:INTERNAL_NAME}.zip", "InventoryTools\bin\${env:CONFIGURATION}\${env:INTERNAL_NAME}.json")
+          $root = (Get-Location).Path
+          $rxs = @(foreach ($g in $globs) { '^' + [Regex]::Escape($g.Replace('\', '/')).Replace('\*\*/', '(?:.*/)?').Replace('\*\*', '.*').Replace('\*', '[^/]*').Replace('\?', '[^/]') + '$' })
+          $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Force | ForEach-Object {
+            $rel = $_.FullName.Substring($root.Length).TrimStart([char[]]'\/').Replace('\', '/')
+            if ($rel -notmatch '(^|/)\.git/' -and @($rxs | Where-Object { $rel -match $_ }).Count -gt 0) { $_.FullName }
+          })
+          if ($files.Count -eq 0) { throw 'leak guard matched no release files; refusing to upload' }
+          $bad = 0
+          foreach ($f in $files) {
+            $c = Get-Hits ([IO.File]::ReadAllBytes($f)) 0
+            if ($c -gt 0) { $bad++; Write-Host "::error::leak guard hit: $([IO.Path]::GetFileName($f)) real=$c" }
+          }
+          if ($bad -gt 0) { throw "leak guard blocked $bad file(s)" }
+          Write-Host "leak guard clean: $($files.Count) file(s)"
+      - name: Create release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          files: |
+            ${{ env.INTERNAL_NAME }}.zip
+            InventoryTools\bin\${{ env.CONFIGURATION }}\${{ env.INTERNAL_NAME }}.json
+
+# 2026-08-16: repo 重建後 workflow_dispatch-only workflow 未被 Actions 重新註冊,touch 本檔強制重掃
+# workflow re-registration trigger 2026-10-26T18:07:26Z

@@ -7,10 +7,14 @@ using CriticalCommonLib.Models;
 using CriticalCommonLib.Services;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
+using InventoryTools;
+using InventoryTools.Misc;
 using InventoryTools.Services;
 using InventoryTools.Ui.Widgets;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+using UiScale = InventoryTools.Ui.UiScale;
 
 namespace CharacterTools.Logic.Editors;
 
@@ -246,12 +250,13 @@ public class CharacterScopeCalculator
         return searchScope.Invert ? !secondLevelMatch : secondLevelMatch;
     }
 
-    public uint Count(IEnumerable<CharacterSearchScope> searchScopes, uint itemId, FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags itemFlags = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)
+    // 回 long：跨角色總數會超過 uint／int 上限（例：Gil）。
+    public long Count(IEnumerable<CharacterSearchScope> searchScopes, uint itemId, FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags itemFlags = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)
     {
-        return (uint)searchScopes.Sum(c => Count(c, itemId, itemFlags));
+        return searchScopes.Sum(c => Count(c, itemId, itemFlags));
     }
 
-    public uint Count(CharacterSearchScope searchScope, uint itemId, FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags itemFlags = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)
+    public long Count(CharacterSearchScope searchScope, uint itemId, FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags itemFlags = FFXIVClientStructs.FFXIV.Client.Game.InventoryItem.ItemFlags.None)
     {
         var characterIds = new HashSet<Character>();
 
@@ -331,7 +336,7 @@ public class CharacterScopeCalculator
             }
         }
 
-        return (uint)characterIds.Select(c => _inventoryMonitor.CharacterItemCounts.GetValueOrDefault((itemId, itemFlags, c.CharacterId), 0)).Sum(c => c);
+        return characterIds.Select(c => (long)_inventoryMonitor.CharacterItemCounts.GetValueOrDefault((itemId, itemFlags, c.CharacterId), 0)).Sum();
     }
 }
 
@@ -350,37 +355,43 @@ public class CharacterScopePicker
         _editButton = new("editButton");
     }
 
+    private List<(uint RowId, string Name)>? _publicWorldChoices;
+
+    // 世界下拉的選項;表內容在執行期不變,建一次。
+    private List<(uint RowId, string Name)> GetPublicWorldChoices()
+        => _publicWorldChoices ??= _worldSheet.Where(c => c.IsPublicWorld()).Select(c => (c.RowId, c.Name.ExtractText())).ToList();
+
     public string GetScopeName(CharacterSearchScope scope)
     {
         var scopeName = "";
         if (scope.Mode == CharacterSearchScopeMode.Invert)
         {
-            scopeName += "Exclude ";
+            scopeName += "Exclude ".Loc();
         }
         if (scope.CharacterId != null && scope.CharacterId != 0)
         {
             var character = _characterMonitor.GetCharacterById(scope.CharacterId.Value);
-            scopeName += character?.FormattedName ?? "Unknown Character";
+            scopeName += character?.FormattedName ?? "Unknown Character".Loc();
         }
         if (scope.ActiveCharacter != null)
         {
-            scopeName += "Active Character";
+            scopeName += "Active Character".Loc();
         }
 
         if (scope.WorldId != null && scope.WorldId != 0)
         {
             var world = _worldSheet.GetRowOrDefault(scope.WorldId.Value);
-            scopeName += world?.Name.ExtractText() ?? "Unknown World";
+            scopeName += world?.Name.ExtractText() ?? "Unknown World".Loc();
         }
 
         if (scopeName == "")
         {
-            scopeName = "All";
+            scopeName = "All".Loc();
         }
 
         if (scope.Invert)
         {
-            scopeName += " (Invert)";
+            scopeName += " (Invert)".Loc();
         }
 
         return scopeName;
@@ -392,7 +403,7 @@ public class CharacterScopePicker
     {
 
         var changed = false;
-        var fakeRef = searchScopes.Count + " items selected.";
+        var fakeRef = searchScopes.Count + " items selected.".Loc();
         using (var disabled = ImRaii.Disabled())
         {
             if (disabled)
@@ -423,29 +434,37 @@ public class CharacterScopePicker
 
         ImGui.SameLine();
         var cursorScreenPos = ImGui.GetCursorScreenPos();
-        if (_editButton.Draw(_imGuiService.LoadImage("edit").GetWrapOrEmpty().Handle, new Vector2(18, 18) * ImGui.GetIO().FontGlobalScale))
+        if (_editButton.Draw(_imGuiService.LoadImage("edit").GetWrapOrEmpty().Handle, UiScale.Px(18, 18)))
         {
             ImGui.OpenPopup("scopePopup");
             ImGui.SetNextWindowPos(cursorScreenPos);
         }
 
-        ImGui.SetNextWindowSize(new Vector2(600, 600));
+        ImGui.SetNextWindowSize(UiScale.Px(600, 600));
         using(var combo = ImRaii.Popup("scopePopup", ImGuiWindowFlags.Modal | ImGuiWindowFlags.NoSavedSettings))
         {
             if (combo)
             {
-                ImGui.Text("Character Scope Editor");
-                using(var child = ImRaii.Child("selected", new Vector2(200, 0) * ImGui.GetIO().FontGlobalScale , true, ImGuiWindowFlags.NoScrollbar))
+                ImGui.Text("Character Scope Editor".Loc());
+                if (TcUi.InfoMarker())
+                {
+                    using var tip = TcUi.BeginTooltip();
+                    ImGui.TextUnformatted("The character scope editor allows you define which characters you want to search across.".Loc());
+                    ImGui.TextUnformatted("By default, every character Allagan Tools knows about is searched.".Loc());
+                    ImGui.TextUnformatted("By providing a set of scopes, you are narrowing down from which characters are displayed/counted.".Loc());
+                }
+
+                using(var child = ImRaii.Child("selected", new Vector2(UiScale.Px(200), 0) , true, ImGuiWindowFlags.NoScrollbar))
                 {
                     if (child)
                     {
-                        using (var main = ImRaii.Child("main", new Vector2(0, -24) * ImGui.GetIO().FontGlobalScale))
+                        using (var main = ImRaii.Child("main", new Vector2(0, -UiScale.Px(24))))
                         {
                             if (main)
                             {
                                 if (searchScopes.Count == 0)
                                 {
-                                    ImGui.TextWrapped("No scopes defined yet. Press add to start.");
+                                    ImGui.TextWrapped(SharedText.NoScopesDefined.Loc());
                                 }
 
                                 for (var index = 0; index < searchScopes.Count; index++)
@@ -472,18 +491,18 @@ public class CharacterScopePicker
                             }
                         }
 
-                        using (var commandBar = ImRaii.Child("commandBar", new Vector2(0, 24) * ImGui.GetIO().FontGlobalScale))
+                        using (var commandBar = ImRaii.Child("commandBar", new Vector2(0, UiScale.Px(24))))
                         {
                             if (commandBar)
                             {
-                                if (ImGui.Button("Add"))
+                                if (ImGui.Button("Add".Loc()))
                                 {
                                     _selectedScope = new CharacterSearchScope();
                                     searchScopes.Add(_selectedScope);
                                     changed = true;
                                 }
                                 ImGui.SameLine();
-                                if (ImGui.Button("Save"))
+                                if (ImGui.Button("Save".Loc()))
                                 {
                                     ImGui.CloseCurrentPopup();
                                 }
@@ -497,44 +516,45 @@ public class CharacterScopePicker
                 {
                     if (_selectedScope == null)
                     {
-                        ImGui.TextWrapped("The character scope editor allows you define which characters you want to search across.");
-                        ImGui.TextWrapped("By default, every character Allagan Tools knows about is searched.");
-                        ImGui.TextWrapped("By providing a set of scopes, you are narrowing down from which characters are displayed/counted.");
+                        if (searchScopes.Count != 0)
+                        {
+                            ImGui.TextDisabled("Select a scope on the left to edit it.".Loc());
+                        }
                     }
                     else
                     {
                         if (child)
                         {
-                            using (var main = ImRaii.Child("main", new Vector2(0, -24) * ImGui.GetIO().FontGlobalScale))
+                            using (var main = ImRaii.Child("main", new Vector2(0, -UiScale.Px(24))))
                             {
                                 if (main)
                                 {
                                     var isCharacter = _selectedScope.CharacterId != null;
                                     var isWorld = _selectedScope.WorldId != null;
                                     var isActiveCharacter = _selectedScope.ActiveCharacter != null;
-                                    ImGui.Text("Search Scope:");
+                                    ImGui.Text("Search Scope:".Loc());
                                     ImGui.Separator();
-                                    if (ImGui.RadioButton("All",!isCharacter && !isWorld && !isActiveCharacter))
+                                    if (ImGui.RadioButton("All".Loc(),!isCharacter && !isWorld && !isActiveCharacter))
                                     {
                                         _selectedScope.Reset();
                                     }
                                     ImGui.SameLine();
-                                    _imGuiService.HelpMarker("Match against all characters");
+                                    _imGuiService.HelpMarker("Match against all characters".Loc());
                                     ImGui.NewLine();
 
-                                    if (ImGui.RadioButton("Character",isCharacter))
+                                    if (ImGui.RadioButton("Character".Loc(),isCharacter))
                                     {
                                         _selectedScope.Reset();
                                         _selectedScope.CharacterId = 0;
                                     }
                                     ImGui.SameLine();
-                                    _imGuiService.HelpMarker("Match against a specific character(player character, retainer, free company, etc)");
+                                    _imGuiService.HelpMarker(SharedText.ScopeSpecificCharacter.Loc());
 
                                     if (_selectedScope.CharacterId != null)
                                     {
                                         var selectedCharacter = _characterMonitor.GetCharacterById(_selectedScope.CharacterId.Value);
                                         using (var characterSelector = ImRaii.Combo("##character",
-                                                   selectedCharacter?.FormattedName ?? "Select Character"))
+                                                   selectedCharacter?.FormattedName ?? "Select Character".Loc()))
                                         {
                                             if (characterSelector)
                                             {
@@ -557,33 +577,33 @@ public class CharacterScopePicker
                                         }
                                     }
                                     ImGui.NewLine();
-                                    if (ImGui.RadioButton("Active Character",isActiveCharacter))
+                                    if (ImGui.RadioButton("Active Character".Loc(),isActiveCharacter))
                                     {
                                         _selectedScope.Reset();
                                         _selectedScope.ActiveCharacter = true;
                                     }
                                     ImGui.SameLine();
-                                    _imGuiService.HelpMarker("Match against the currently logged in character.");
+                                    _imGuiService.HelpMarker("Match against the currently logged in character.".Loc());
                                     ImGui.NewLine();
 
-                                    if (ImGui.RadioButton("World",isWorld))
+                                    if (ImGui.RadioButton("World".Loc(),isWorld))
                                     {
                                         _selectedScope.Reset();
                                         _selectedScope.WorldId = 0;
                                     }
                                     ImGui.SameLine();
-                                    _imGuiService.HelpMarker("Match against a specific world");
+                                    _imGuiService.HelpMarker("Match against a specific world".Loc());
                                     if (_selectedScope.WorldId != null)
                                     {
                                         var selectedWorld = _selectedScope.WorldId == 0 ? null : _worldSheet.GetRowOrDefault(_selectedScope.WorldId.Value);
                                         using (var worldSelector = ImRaii.Combo("##world",
-                                                   selectedWorld?.Name.ExtractText() ?? "Select World"))
+                                                   selectedWorld?.Name.ExtractText() ?? "Select World".Loc()))
                                         {
                                             if (worldSelector)
                                             {
-                                                foreach (var world in _worldSheet.Where(c => c.IsPublic))
+                                                foreach (var world in GetPublicWorldChoices())
                                                 {
-                                                    if (ImGui.Selectable(world.Name.ExtractText()))
+                                                    if (ImGui.Selectable(world.Name))
                                                     {
                                                         _selectedScope.WorldId = world.RowId;
                                                     }
@@ -602,10 +622,10 @@ public class CharacterScopePicker
                                         }
                                         else
                                         {
-                                            characterTypesPreview = "Select character types";
+                                            characterTypesPreview = "Select character types".Loc();
                                         }
 
-                                        ImGui.LabelText("##characterTypesLabel", "Character Types: ");
+                                        ImGui.LabelText("##characterTypesLabel", "Character Types: ".Loc());
                                         using (var characterTypeSelector =
                                                ImRaii.Combo("##characterTypes", characterTypesPreview))
                                         {
@@ -642,34 +662,34 @@ public class CharacterScopePicker
                                             }
                                         }
                                         ImGui.SameLine();
-                                        _imGuiService.HelpMarker("When 'All' or 'World' is selected, choose the types of characters you want to filter against. Select an item again to unselect it.");
+                                        _imGuiService.HelpMarker(SharedText.ScopeCharacterTypes.Loc());
                                     }
 
                                     ImGui.Separator();
                                     ImGui.NewLine();
                                     var invert = _selectedScope.Invert;
-                                    if (ImGui.Checkbox("Invert", ref invert))
+                                    if (ImGui.Checkbox("Invert".Loc(), ref invert))
                                     {
                                         _selectedScope.Invert = invert;
                                         changed = true;
                                     }
 
                                     ImGui.SameLine();
-                                    _imGuiService.HelpMarker("When checked, match against the opposite of what is selected.");
+                                    _imGuiService.HelpMarker(SharedText.ScopeInvertMatch.Loc());
                                 }
                             }
 
-                            using (var commandBar = ImRaii.Child("commandBar", new Vector2(0, 24) * ImGui.GetIO().FontGlobalScale))
+                            using (var commandBar = ImRaii.Child("commandBar", new Vector2(0, UiScale.Px(24))))
                             {
                                 if (commandBar)
                                 {
-                                    if (ImGui.Button("Save"))
+                                    if (ImGui.Button("Save".Loc()))
                                     {
                                         _selectedScope = null;
                                         changed = true;
                                     }
                                     ImGui.SameLine();
-                                    if (ImGui.Button("Delete") && _selectedScope != null)
+                                    if (ImGui.Button("Delete".Loc()) && _selectedScope != null)
                                     {
                                         searchScopes.Remove(_selectedScope);
                                         _selectedScope = null;
