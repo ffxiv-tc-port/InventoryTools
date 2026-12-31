@@ -8,4 +8,6 @@ public class MockQuestManagerService : IQuestManagerService
     {
         return recipeId % 2 == 0;
     }
+
+    public bool IsRecipeCompleteAvailable => true;
 }

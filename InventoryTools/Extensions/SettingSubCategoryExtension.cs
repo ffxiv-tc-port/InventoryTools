@@ -69,6 +69,8 @@ namespace InventoryTools.Extensions
                     return "Crafting Material Highlight".Loc();
                 case SettingSubCategory.CuratedLists:
                     return "Curated Lists".Loc();
+                case SettingSubCategory.RecipeCompleted:
+                    return "Crafted Before".Loc();
             }
             return settingSubCategory.ToString().Loc();
         }

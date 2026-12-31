@@ -33,5 +33,6 @@ namespace InventoryTools.Logic.Settings.Abstract
         CofferContents,
         CraftingMaterialHighlight,
         CuratedLists,
+        RecipeCompleted,
     }
 }

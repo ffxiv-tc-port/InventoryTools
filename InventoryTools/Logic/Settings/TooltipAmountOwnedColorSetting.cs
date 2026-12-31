@@ -73,3 +73,12 @@ public class TooltipIngredientPatchTooltipColorSetting : GenericGameColorSetting
         this.DefaultValue = 540;
     }
 }
+
+public class TooltipRecipeCompletedColorSetting : GenericGameColorSetting
+{
+    public override uint? Order { get; } = 1;
+
+    public TooltipRecipeCompletedColorSetting(ILogger<TooltipRecipeCompletedColorSetting> logger, ImGuiService imGuiService, ExcelSheet<UIColor> uiColorSheet) : base("TooltipRecipeCompletedColor", "Text Colour".Loc(), "When enabled, what colour should the text be for the 'Crafted Before' tooltip text be?".Loc(), null, SettingCategory.ToolTips, SettingSubCategory.RecipeCompleted, "7.30.0.43", logger, imGuiService, uiColorSheet)
+    {
+    }
+}
